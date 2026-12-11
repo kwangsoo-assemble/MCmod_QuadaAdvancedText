@@ -1,0 +1,35 @@
+{
+	"schemaVersion": 1,
+	"id": "quada_advanced_text",
+	"version": "${version}",
+	"name": "QuadaAdvancedText",
+	"description": "Animated and styled text driven by Style.insertion: formula effects (wave, bounce, circle, ...), scale and offset that change the real text width, outlines and glow, gradients. Text without a 'qat:' insertion is drawn exactly as vanilla.",
+	"authors": [
+		"kwangsoo"
+	],
+	"contact": {
+		"sources": "https://github.com/kwangsoo-assemble/MCmod_QuadaAdvancedText"
+	},
+	"license": "MPL-2.0",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"kr.asmbl.qat.fabric.QuadaAdvancedText"
+		]
+	},
+	"mixins": [
+		{
+			"config": "quada_advanced_text.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25"
+	},
+	"suggests": {
+		"iris": "*",
+		"modmenu": "*"
+	}
+}

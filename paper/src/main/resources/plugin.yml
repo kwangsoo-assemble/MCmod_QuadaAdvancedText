@@ -1,0 +1,7 @@
+name: QuadaAdvancedText
+version: '${version}'
+main: kr.asmbl.qat.paper.QatPlugin
+api-version: '1.21'
+description: MiniMessage tags for QuadaAdvancedText effects (effect, shadow_type, dye, scale, offset, qat).
+authors: [kwangsoo]
+website: https://github.com/kwangsoo-assemble/MCmod_QuadaAdvancedText

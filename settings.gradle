@@ -1,0 +1,15 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+rootProject.name = 'quada_advanced_text'
+
+// common — 명세 문법 · 식 · 레거시 표(마인크래프트를 모른다) · fabric — 클라 모드 · paper — 서버 플러그인
+include 'common', 'fabric', 'paper'

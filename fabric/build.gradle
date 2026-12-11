@@ -1,0 +1,42 @@
+plugins {
+	// 26.x 는 난독화가 없다 — 매핑 없는 Loom
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base {
+	archivesName = 'quada_advanced_text'
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+	implementation project(':common')
+
+	// Mod Menu 는 있을 때만 — 설정 화면 진입 하나에만 닿는다
+	compileOnly files(".libs/${rootProject.modmenu_jar}")
+}
+
+processResources {
+	def props = ["version": project.version]
+	inputs.properties props
+	filesMatching("fabric.mod.json") {
+		expand props
+	}
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	// common 은 모드 jar 안에 그대로 넣는다(따로 깔 것 없음)
+	from(project(':common').sourceSets.main.output)
+	from(rootProject.file("LICENSE")) {
+		rename { "LICENSE_quada_advanced_text" }
+	}
+}

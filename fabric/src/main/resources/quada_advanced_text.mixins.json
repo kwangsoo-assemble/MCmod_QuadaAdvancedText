@@ -1,0 +1,16 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "kr.asmbl.qat.fabric.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"FontAccessor",
+		"FontSplitterMixin",
+		"PreparedTextBuilderMixin",
+		"StyleAccessor",
+		"StyleInsertionMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

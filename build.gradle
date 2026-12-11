@@ -1,0 +1,10 @@
+// 세 모듈 공통 — Java 25 · UTF-8
+subprojects {
+	group = rootProject.maven_group
+	version = "${rootProject.mod_version}+${rootProject.minecraft_version}"
+
+	tasks.withType(JavaCompile).configureEach {
+		it.options.release = 25
+		it.options.encoding = "UTF-8"
+	}
+}

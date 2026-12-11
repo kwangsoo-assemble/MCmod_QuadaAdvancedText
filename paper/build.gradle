@@ -1,0 +1,41 @@
+plugins {
+	id 'java'
+}
+
+base {
+	archivesName = 'quada_advanced_text-paper'
+}
+
+repositories {
+	mavenLocal()
+	maven {
+		name = 'papermc'
+		url = 'https://repo.papermc.io/repository/maven-public/'
+	}
+	mavenCentral()
+}
+
+dependencies {
+	compileOnly "io.papermc.paper:paper-api:${rootProject.paper_api_version}"
+	implementation project(':common')
+}
+
+processResources {
+	def props = ["version": project.version]
+	inputs.properties props
+	filesMatching("plugin.yml") {
+		expand props
+	}
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	from(project(':common').sourceSets.main.output)
+	from(rootProject.file("LICENSE")) {
+		rename { "LICENSE_quada_advanced_text" }
+	}
+}
