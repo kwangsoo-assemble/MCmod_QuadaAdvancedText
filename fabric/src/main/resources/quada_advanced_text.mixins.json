@@ -12,6 +12,7 @@
 		"PreparedTextBuilderMixin",
 		"ResourceManagerMixin",
 		"StyleAccessor",
+		"SubmitNodeCollectionMixin",
 		"StyleInsertionMixin",
 		"compat.VanillaHudCaptureMixin"
 	],
