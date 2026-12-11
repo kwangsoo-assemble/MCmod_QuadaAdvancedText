@@ -47,6 +47,11 @@ public final class QatGlyph implements TextRenderable.Styled {
 	private static final Matrix4f PASS = new Matrix4f();
 	private static final QatBands BANDS = new QatBands();
 	private static final float[] WARP = new float[2];
+	/**
+	 * 그림자 · 테두리 사본을 넓히는 도트 — 이웃 글자 사본끼리 모서리가 딱 맞닿는 자리는 좌표 반올림으로 화소 한 줄이 비어
+	 * 가까이서 보면 이음매가 보였다. 화면에서 안 보일 만큼 겹쳐 메운다.
+	 */
+	private static final float SEAM = 0.02f;
 	/** 금속 염색 줄 수 — 1.21.8 바닐라 글자(8텍셀)의 텍셀 줄 */
 	private static final int METAL_ROWS = 8;
 	// 염색 — renderPasses 동안만 쓴다(렌더 스레드) · DYE 가 null 이면 꼭짓점 색 그대로
@@ -486,7 +491,8 @@ public final class QatGlyph implements TextRenderable.Styled {
 		float u1 = g.qat$u1();
 		float v0 = g.qat$v0();
 		float v1 = g.qat$v1();
-		float e = bold ? 0.1f : 0f;
+		// 사각형 바깥 모서리만 넓힌다(UV 는 그대로) — 굵게는 바닐라 extraThickness 0.1 · 그림자 · 테두리 사본은 SEAM 만큼 더
+		float e = (bold ? 0.1f : 0f) + (mode == SHADE ? SEAM : 0f);
 		int n = b.rows;
 		float h = (down - up) / n;
 		// 노이즈 격자는 글꼴 해상도와 무관하게 반 도트 칸 — 1.21.8(16화소 글꼴 · ±½텍셀)에서 보이던 굵기 그대로.

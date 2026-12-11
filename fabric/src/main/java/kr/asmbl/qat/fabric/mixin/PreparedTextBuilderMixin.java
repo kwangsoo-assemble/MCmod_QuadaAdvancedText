@@ -98,11 +98,17 @@ abstract class PreparedTextBuilderMixin {
 		this.qat$cp = cp;
 	}
 
-	/** 효과 없는 글(바닐라 길)도 그림자를 글자 도트 1칸에 붙인다 — 밑줄 · 취소선 그림자도 같은 값을 쓴다 */
+	/** 효과 없는 글(바닐라 길)도 그림자 · 굵게 덧그림을 글자 도트 1칸에 붙인다 — 밑줄 · 취소선 그림자도 같은 값 · 글 폭(advance)은 바닐라 그대로 */
 	@WrapOperation(method = "accept(ILnet/minecraft/network/chat/Style;Lnet/minecraft/client/gui/font/glyphs/BakedGlyph;)Z", require = 0,
 		at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/font/GlyphInfo;getShadowOffset()F"))
 	private float qat$vanillaShadowOffset(GlyphInfo info, Operation<Float> original, @Local(argsOnly = true) BakedGlyph glyph) {
-		return QatOutline.shadowOffset(original.call(info), glyph);
+		return QatOutline.dotOffset(original.call(info), glyph);
+	}
+
+	@WrapOperation(method = "accept(ILnet/minecraft/network/chat/Style;Lnet/minecraft/client/gui/font/glyphs/BakedGlyph;)Z", require = 0,
+		at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/font/GlyphInfo;getBoldOffset()F"))
+	private float qat$vanillaBoldOffset(GlyphInfo info, Operation<Float> original, @Local(argsOnly = true) BakedGlyph glyph) {
+		return QatOutline.dotOffset(original.call(info), glyph);
 	}
 
 	@Inject(method = "accept(ILnet/minecraft/network/chat/Style;Lnet/minecraft/client/gui/font/glyphs/BakedGlyph;)Z",
@@ -119,8 +125,8 @@ abstract class PreparedTextBuilderMixin {
 		float s = r.scale;
 		float adv = QatResolved.advance(info.getAdvance(bold), s);
 		float effectLeft = pos == 0 ? this.x - 1f : this.x;
-		float shadowOffset = QatOutline.shadowOffset(info.getShadowOffset(), glyph);
-		float boldOffset = bold ? info.getBoldOffset() : 0f;
+		float shadowOffset = QatOutline.dotOffset(info.getShadowOffset(), glyph);
+		float boldOffset = bold ? QatOutline.dotOffset(info.getBoldOffset(), glyph) : 0f;
 
 		boolean outlinePass = QatOutline.active;
 		QatShadowSpec sh = outlinePass ? null : r.shadow;

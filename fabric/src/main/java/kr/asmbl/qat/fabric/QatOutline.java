@@ -36,10 +36,10 @@ public final class QatOutline {
 	}
 
 	/**
-	 * 그림자를 미는 거리 — 바닐라는 늘 1.0 이라 도트가 잔 글자(갈무리 ⅔ · 유니폰트 ½)는 그림자가 1.5 · 2 텍셀 떨어진다.
-	 * 1.21.8 처럼 그 글자의 도트 1칸만큼 우측 하단에 붙인다 · 설정 mode=off 면 바닐라 그대로.
+	 * 그림자 · 굵게 덧그림을 미는 거리 — 바닐라는 늘 1.0 이라 도트가 잔 글자(갈무리 ⅔ · 유니폰트 ½)는
+	 * 그림자가 1.5 · 2 텍셀 떨어지고 굵게는 두 겹이 벌어져 보인다. 그 글자의 도트 1칸만큼만 민다 · 설정 mode=off 면 바닐라 그대로.
 	 */
-	public static float shadowOffset(float vanilla, BakedGlyph glyph) {
+	public static float dotOffset(float vanilla, BakedGlyph glyph) {
 		return QatConfig.mode == QatConfig.Mode.OFF ? vanilla : fixedOffset(vanilla, glyph);
 	}
 
