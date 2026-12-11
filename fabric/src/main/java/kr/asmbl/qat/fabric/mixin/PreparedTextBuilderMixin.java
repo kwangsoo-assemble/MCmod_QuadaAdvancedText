@@ -1,6 +1,7 @@
 package kr.asmbl.qat.fabric.mixin;
 
 import com.mojang.blaze3d.font.GlyphInfo;
+import kr.asmbl.qat.common.QatShadowSpec;
 import kr.asmbl.qat.fabric.QatGlyph;
 import kr.asmbl.qat.fabric.QatOutline;
 import kr.asmbl.qat.fabric.QatResolved;
@@ -94,12 +95,16 @@ abstract class PreparedTextBuilderMixin {
 		float shadowOffset = info.getShadowOffset();
 		float boldOffset = bold ? info.getBoldOffset() : 0f;
 
+		boolean outlinePass = QatOutline.active;
+		QatShadowSpec sh = outlinePass ? null : r.shadow;
+		int fxShadow = sh == null ? 0 : qat$shadowAxisColor(sh, style, color);
 		TextRenderable.Styled g = glyph.createGlyph(this.x, this.y, color, shadowColor, style, boldOffset, shadowOffset);
 		if (g != null) {
 			// 순번은 바닐라가 주는 글자 자리(pos) — 테두리 8벌이 같은 순번을 받는다(그린 차례로 세면 벌마다 달라 제각각 움직인다)
 			// 위상 x 는 테두리 벌의 밀림을 뺀 자리
-			float phaseX = this.x - QatOutline.dx * shadowOffset;
-			addGlyph(new QatGlyph(g, r, pos, qat$cp, this.x, this.y, phaseX, glyph, color, shadowColor, boldOffset, shadowOffset));
+			float phaseX = this.x - QatOutline.offX;
+			addGlyph(new QatGlyph(g, r, pos, qat$cp, this.x, this.y, phaseX, glyph, color, shadowColor, boldOffset, shadowOffset,
+				fxShadow, outlinePass));
 		} else if (includeEmpty) {
 			addEmptyGlyph(new EmptyArea(this.x, this.y, adv, 7.0f, 9.0f, style));
 		}
@@ -109,17 +114,67 @@ abstract class PreparedTextBuilderMixin {
 		if (style.isStrikethrough() || style.isUnderlined()) {
 			EffectGlyph fx = ((FontAccessor) this$0).qat$provider().effect();
 			float right = this.x + adv;
+			// 그림자 축이 있으면 바닐라 대각 그림자 대신 축 모양을 선에도 건다(설계 3-4 · 1.21.8 처럼 선만 그림자 없이 뜨지 않게)
+			int lineShadow = sh == null ? shadowColor : 0;
 			if (style.isStrikethrough()) {
-				addEffect(fx.createEffect(effectLeft, lineY(this.y + 4.5f - 1f, r), right, lineY(this.y + 4.5f, r),
-					0.01f, color, shadowColor, shadowOffset * s));
+				qat$line(fx, effectLeft, right, this.y + 4.5f - 1f, this.y + 4.5f, r, sh, fxShadow, color, lineShadow, shadowOffset * s);
 			}
 			if (style.isUnderlined()) {
-				addEffect(fx.createEffect(effectLeft, lineY(this.y + 9.0f - 1f, r), right, lineY(this.y + 9.0f, r),
-					0.01f, color, shadowColor, shadowOffset * s));
+				qat$line(fx, effectLeft, right, this.y + 9.0f - 1f, this.y + 9.0f, r, sh, fxShadow, color, lineShadow, shadowOffset * s);
 			}
 		}
 		this.x += adv;
 		cir.setReturnValue(true);
+	}
+
+	/**
+	 * 밑줄 · 취소선 하나 — 그림자 축 모양을 먼저(뒤) 깔고 선을 그 위에.
+	 * 월드에서 글자 패스가 깊이를 한 칸씩 쌓아 올리므로(QatGlyph) 축이 있을 때 선은 그보다 위 깊이에 둔다.
+	 */
+	@Unique
+	private void qat$line(EffectGlyph fx, float x0, float x1, float ya, float yb, QatResolved r, QatShadowSpec sh,
+						  int fxShadow, int color, int shadowColor, float shadowOffset) {
+		float y0 = lineY(ya, r);
+		float y1 = lineY(yb, r);
+		float depth = 0.01f;
+		if (sh != null) {
+			depth = QatGlyph.lineDepth(sh, true);
+			if (fxShadow != 0) {
+				float w = (sh.kind == QatShadowSpec.Kind.SIGN_GLOW ? 1f : sh.w) * r.scale;
+				switch (sh.kind) {
+					case HORIZONTAL -> addEffect(fx.createEffect(x0 + w, y0, x1 + w, y1, 0f, fxShadow, 0, 0f));
+					case VERTICAL -> addEffect(fx.createEffect(x0, y0 + w, x1, y1 + w, 0f, fxShadow, 0, 0f));
+					// 8방향 테두리를 겹친 것과 같은 꼴 — 사방으로 w 만큼 키운 사각형 하나
+					case OUTLINE, SIGN_GLOW -> addEffect(fx.createEffect(x0 - w, y0 - w, x1 + w, y1 + w, 0f, fxShadow, 0, 0f));
+					default -> {
+					}
+				}
+			}
+		}
+		addEffect(fx.createEffect(x0, y0, x1, y1, depth, color, shadowColor, shadowOffset));
+	}
+
+	/** 그림자 축의 색 — c → 바닐라 shadow_color 칸 → 본문 ¼(설계 3-5) · 알파 배율을 곱한다 */
+	@Unique
+	private int qat$shadowAxisColor(QatShadowSpec sh, Style style, int color) {
+		if (sh.kind == QatShadowSpec.Kind.NONE) {
+			return 0;
+		}
+		int base;
+		if (sh.hasColor) {
+			base = qat$mulAlpha(sh.color, ((color >>> 24) & 0xFF) / 255f);
+		} else if (style.getShadowColor() != null) {
+			base = getShadowColor(style, color);
+		} else {
+			base = (color & 0xFF000000) | ((((color >> 16) & 0xFF) / 4) << 16) | ((((color >> 8) & 0xFF) / 4) << 8) | ((color & 0xFF) / 4);
+		}
+		return qat$mulAlpha(base, sh.alpha);
+	}
+
+	@Unique
+	private static int qat$mulAlpha(int argb, float k) {
+		int a = Math.max(0, Math.min(255, Math.round(((argb >>> 24) & 0xFF) * k)));
+		return (a << 24) | (argb & 0xFFFFFF);
 	}
 
 	@Unique

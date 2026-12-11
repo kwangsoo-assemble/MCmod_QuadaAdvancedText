@@ -210,7 +210,7 @@ class CommonTest {
 				QatBands bands = new QatBands();
 				bands.reset(8);
 				b.apply(t, 3, 20, tr, bands);
-				changed = !tr.isIdentity() || bands.chroma > 0;
+				changed = !tr.isIdentity() || bands.chroma > 0 || (bands.warp && bands.warpA != 0);
 				for (int r = 0; r < bands.rows && !changed; r++) {
 					changed = bands.dx[r] != 0 || bands.bright[r] != 1f;
 				}
@@ -218,6 +218,23 @@ class CommonTest {
 			assertTrue(changed, d.name() + " 가 아무것도 안 바꾼다");
 			assertTrue(b.margin() >= 0 && b.margin() <= 64, d.name() + " margin");
 		}
+	}
+
+	@Test
+	void shadowSpecParses() {
+		QatShadowSpec o = QatShadowSpec.of(new QatSpec.Item("outline", java.util.Map.of("w", "2", "c", "#112233")));
+		assertEquals(QatShadowSpec.Kind.OUTLINE, o.kind);
+		assertEquals(2f, o.w);
+		assertTrue(o.hasColor);
+		assertEquals(0xFF112233, o.color);
+		QatShadowSpec thin = QatShadowSpec.of(QatSpec.Item.of("thin_outline"));
+		assertEquals(1f / 3f, thin.w, 1e-6);
+		assertTrue(!thin.hasColor);
+		QatShadowSpec g = QatShadowSpec.of(new QatSpec.Item("glow", java.util.Map.of("r", "99", "c", "80FF0000")));
+		assertEquals((float) QatShadowSpec.GLOW_MAX_RADIUS, g.r);
+		assertEquals(0x80FF0000, g.color);
+		assertEquals(null, QatShadowSpec.of(QatSpec.Item.of("nope")));
+		assertEquals(QatShadowSpec.Kind.SIGN_GLOW, QatShadowSpec.of(QatSpec.Item.of("sign_glow")).kind);
 	}
 
 	@Test

@@ -4,6 +4,7 @@ import kr.asmbl.qat.common.QatBands;
 import kr.asmbl.qat.common.QatCodeEffect;
 import kr.asmbl.qat.common.QatEffectDef;
 import kr.asmbl.qat.common.QatExpr;
+import kr.asmbl.qat.common.QatShadowSpec;
 import kr.asmbl.qat.common.QatSpec;
 import kr.asmbl.qat.common.QatSpecCodec;
 import kr.asmbl.qat.common.QatTransform;
@@ -28,15 +29,18 @@ public final class QatResolved {
 	public final QatEffectDef.Bound[] effects;
 	/** 띠 그리기 효과(글리치 · 크로매틱 · 리퀴드 · 노이즈) — 비었으면 바닐라 사각형 하나로 그린다 */
 	public final QatCodeEffect.Bound[] codes;
+	/** 그림자 축 — null 이면 바닐라 그림자 그대로 */
+	public final QatShadowSpec shadow;
 	/** 폭을 바꾸는 크기(0.25 ~ 8) · 위아래 자리(도트) */
 	public final float scale, offset;
 	/** 효과가 글자 칸 밖으로 나가는 최대 도트 */
 	public final float margin;
 
-	private QatResolved(QatSpec spec, QatEffectDef.Bound[] effects, QatCodeEffect.Bound[] codes, float margin) {
+	private QatResolved(QatSpec spec, QatEffectDef.Bound[] effects, QatCodeEffect.Bound[] codes, QatShadowSpec shadow, float margin) {
 		this.spec = spec;
 		this.effects = effects;
 		this.codes = codes;
+		this.shadow = shadow;
 		this.scale = Math.max(0.25f, Math.min(8f, spec.scaleOr1()));
 		this.offset = Math.max(-256f, Math.min(256f, spec.offsetOr0()));
 		this.margin = margin;
@@ -89,7 +93,17 @@ public final class QatResolved {
 			list.add(def.bind(it));
 			margin = Math.max(margin, def.margin);
 		}
-		return new QatResolved(spec, list.toArray(new QatEffectDef.Bound[0]), codes.toArray(new QatCodeEffect.Bound[0]), margin);
+		QatShadowSpec shadow = QatShadowSpec.of(spec.shadow);
+		if (spec.shadow != null && shadow == null) {
+			warn("shadow_type=" + spec.shadow.name(), "unknown shadow type");
+		}
+		if (shadow != null && shadow.kind == QatShadowSpec.Kind.VANILLA) {
+			shadow = null;
+		}
+		if (shadow != null) {
+			margin = Math.max(margin, shadow.margin());
+		}
+		return new QatResolved(spec, list.toArray(new QatEffectDef.Bound[0]), codes.toArray(new QatCodeEffect.Bound[0]), shadow, margin);
 	}
 
 	private static void warn(String key, String msg) {

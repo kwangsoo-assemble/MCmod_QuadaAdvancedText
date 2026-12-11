@@ -27,6 +27,16 @@ public final class QatBands {
 	public boolean chromaTint;
 	/** 띠 값이 하나라도 바뀌었나 — false 면 바닐라 사각형 하나로 그려도 같다 */
 	public boolean active;
+	/**
+	 * 리퀴드 비틀기 — 1.21.8 식 그대로 아틀라스 UV 를 위상으로 쓴다(글자마다 위상이 달라진다).
+	 * 그리는 쪽이 글자를 1도트 격자로 나눠 꼭짓점을 옮긴다 — 이웃 칸이 꼭짓점을 같이 써서 끊김 없이 휜다.
+	 * 밀림(텍셀) = (sin(v·k1 + T)·cos(u·k2 − 0.7T), cos(u·k1 − T)·sin(v·k2 + 0.7T)) × warpA
+	 */
+	public boolean warp;
+	public float warpA;
+	public double warpT;
+	public float warpK1;
+	public float warpK2;
 
 	public void reset(int rows) {
 		this.rows = Math.max(1, Math.min(MAX_ROWS, rows));
@@ -39,5 +49,7 @@ public final class QatBands {
 		chromaJy = 0f;
 		chromaTint = false;
 		active = false;
+		warp = false;
+		warpA = 0f;
 	}
 }

@@ -55,8 +55,8 @@ public final class QatCodeEffect {
 			"mode=slice f=12 p=0.35 slices=3 shift=2 jitter=0.25 blink=0.003 chroma=1"));
 		// 좌우 잔상 · 흔들림 초당 10걸음
 		m.put("chromatic", def("chromatic", Kind.CHROMATIC, "dist=0.5 jit=0.3 f=10 base=white"));
-		// 줄마다 가로 일렁임 — 1.21.8 T = GameTime·1000 → 초당 0.833 라디안 · v = 줄 사이 위상(라디안/도트)
-		m.put("liquid", def("liquid", Kind.LIQUID, "a=1 f=0.833 v=0.45 u=0.12"));
+		// 매끈한 일렁임 — 1.21.8 apply_liquid 식 그대로(T = GameTime·1000 → 초당 0.833 라디안 · 밀림 a 텍셀 · 위상 k1 · k2 는 아틀라스 UV 배율)
+		m.put("liquid", def("liquid", Kind.LIQUID, "a=1 f=0.833 k1=40 k2=25"));
 		// TV 잡음 — 줄 · 글자마다 밝기 0.85 ~ 1.15 · 초당 1.25걸음
 		m.put("noise", def("noise", Kind.NOISE, "f=1.25 min=0.85 max=1.15 a=0"));
 		BUILTINS = java.util.Collections.unmodifiableMap(m);
@@ -76,7 +76,7 @@ public final class QatCodeEffect {
 		public final Kind kind;
 		private final boolean slice;
 		private final boolean tint;
-		private final double f, offset, p, py, shift, jitter, blink, chroma, dist, jit, a, v, u, min, max;
+		private final double f, offset, p, py, shift, jitter, blink, chroma, dist, jit, a, k1, k2, min, max;
 		private final int slices;
 
 		Bound(Kind kind, QatSpec.Item it) {
@@ -95,8 +95,8 @@ public final class QatCodeEffect {
 			this.dist = clamp(it.num("dist", 0.5), 0, 16);
 			this.jit = clamp(it.num("jit", 0.3), 0, 16);
 			this.a = clamp(it.num("a", 1), -64, 64);
-			this.v = it.num("v", 0.45);
-			this.u = it.num("u", 0.12);
+			this.k1 = it.num("k1", 40);
+			this.k2 = it.num("k2", 25);
 			this.min = clamp(it.num("min", 0.85), 0, 4);
 			this.max = clamp(it.num("max", 1.15), 0, 4);
 		}
@@ -168,12 +168,12 @@ public final class QatCodeEffect {
 					bands.active = true;
 				}
 				case LIQUID -> {
-					double tt = t * f;
-					for (int k = 0; k < rows; k++) {
-						// 위아래 줄은 위상이 v 라디안/도트씩만 다르다 — 이웃 줄이 크게 어긋나면 글자가 찢어져 보인다
-						double row = (k + 0.5) * 8.0 / rows;
-						bands.dx[k] += (float) (Math.sin(row * v + tt) * Math.cos(x * u - 0.7 * tt) * a);
-					}
+					// 줄마다 통째 밀면 화소가 계단으로 찢어진다 — 비틀기 값만 두고 격자 꼭짓점은 그리는 쪽이 옮긴다
+					bands.warp = true;
+					bands.warpA = (float) a;
+					bands.warpT = t * f;
+					bands.warpK1 = (float) k1;
+					bands.warpK2 = (float) k2;
 					bands.active = true;
 				}
 				case NOISE -> {
