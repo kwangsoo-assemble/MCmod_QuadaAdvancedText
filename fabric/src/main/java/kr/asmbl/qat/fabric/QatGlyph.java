@@ -47,11 +47,10 @@ public final class QatGlyph implements TextRenderable.Styled {
 	private static final Matrix4f PASS = new Matrix4f();
 	private static final QatBands BANDS = new QatBands();
 	private static final float[] WARP = new float[2];
-	/**
-	 * 그림자 · 테두리 사본을 넓히는 도트 — 이웃 글자 사본끼리 모서리가 딱 맞닿는 자리는 좌표 반올림으로 화소 한 줄이 비어
-	 * 가까이서 보면 이음매가 보였다. 화면에서 안 보일 만큼 겹쳐 메운다.
-	 */
-	private static final float SEAM = 0.02f;
+	/** 본문 사각형을 넓히는 도트 — 1%라 보통 크기에서는 화소 아래 · 줌으로 키워도 1화소 안팎 */
+	private static final float SEAM = 0.01f;
+	/** 그림자 · 테두리 사본을 넓히는 도트 — 본문 · 같은 색 사본 뒤에 깔려 겹친 만큼은 안 보인다 */
+	private static final float SHADE_SEAM = 0.05f;
 	/** 금속 염색 줄 수 — 1.21.8 바닐라 글자(8텍셀)의 텍셀 줄 */
 	private static final int METAL_ROWS = 8;
 	// 염색 — renderPasses 동안만 쓴다(렌더 스레드) · DYE 가 null 이면 꼭짓점 색 그대로
@@ -123,13 +122,12 @@ public final class QatGlyph implements TextRenderable.Styled {
 		return (shadePasses(sh, bold) + 4) * Z_STEP;
 	}
 
+	/** 그림자 사본이 쓰는 깊이 칸 — 축 모양 · 굵게 사본은 모두 한 칸에 그린다 */
 	private static int shadePasses(QatShadowSpec sh, boolean bold) {
-		int n = sh == null ? 1 : switch (sh.kind) {
-			case HORIZONTAL, VERTICAL -> 1;
-			case OUTLINE, SIGN_GLOW -> 8;
+		return sh == null ? 1 : switch (sh.kind) {
+			case HORIZONTAL, VERTICAL, OUTLINE, SIGN_GLOW -> 1;
 			default -> 0;
 		};
-		return bold ? n * 2 : n;
 	}
 
 	@Override
@@ -247,26 +245,30 @@ public final class QatGlyph implements TextRenderable.Styled {
 		if (sh == null) {
 			if (shadeBase != 0) {
 				int sc = tint(shadeBase, tr.alpha, tr.bright);
-				p.draw(x0 + shadowOffset, y0 + shadowOffset, layer++ * zs, sc, bold, 0f, 0f, SHADE);
+				p.draw(x0 + shadowOffset, y0 + shadowOffset, layer * zs, sc, bold, 0f, 0f, SHADE);
 				if (bold) {
-					p.draw(x0 + boldOffset + shadowOffset, y0 + shadowOffset, layer++ * zs, sc, true, 0f, 0f, SHADE);
+					p.draw(x0 + boldOffset + shadowOffset, y0 + shadowOffset, layer * zs, sc, true, 0f, 0f, SHADE);
 				}
+				layer++;
 			}
 		} else if (fxBase != 0 && sh.kind != QatShadowSpec.Kind.GLOW) {
 			int sc = tint(fxBase, tr.alpha, tr.bright);
 			// 축의 너비 w 는 그 글자의 도트 칸 수 — 단위는 accept 가 셈한 그림자 거리(그 글자 도트 1칸 · 바닐라 8텍셀 글자는 1)
 			float w = (sh.kind == QatShadowSpec.Kind.SIGN_GLOW ? 1f : sh.w) * shadowOffset;
+			// 같은 색 사본은 모두 한 깊이 — 사본마다 Z_STEP 씩 띄우면 원근 탓에 화면 가장자리로 갈수록 사본끼리 어긋나
+			// 가까이(줌) 볼 때 텍셀 경계에 1화소 틈이 났다. 같은 색이라 같은 깊이에서 겹쳐도 얼룩이 없다
 			switch (sh.kind) {
-				case HORIZONTAL -> layer = shade(p, w, 0f, layer, zs, sc, bold);
-				case VERTICAL -> layer = shade(p, 0f, w, layer, zs, sc, bold);
+				case HORIZONTAL -> shade(p, w, 0f, layer, zs, sc, bold);
+				case VERTICAL -> shade(p, 0f, w, layer, zs, sc, bold);
 				case OUTLINE, SIGN_GLOW -> {
 					for (float[] dir : SQUARE8) {
-						layer = shade(p, dir[0] * w, dir[1] * w, layer, zs, sc, bold);
+						shade(p, dir[0] * w, dir[1] * w, layer, zs, sc, bold);
 					}
 				}
 				default -> {
 				}
 			}
+			layer++;
 		}
 		// 3. 잔상
 		if (b.chroma > 0f && g != null) {
@@ -278,19 +280,18 @@ public final class QatGlyph implements TextRenderable.Styled {
 		}
 		// 4. 본문
 		int body = tint(base, tr.alpha, tr.bright);
-		p.draw(x0, y0, layer++ * zs, body, bold, 0f, 0f, BODY);
+		p.draw(x0, y0, layer * zs, body, bold, 0f, 0f, BODY);
 		if (bold) {
 			p.draw(x0 + boldOffset, y0, layer * zs, body, true, 0f, 0f, BODY);
 		}
 		DYE = null;
 	}
 
-	private int shade(Pass p, float dx, float dy, int layer, float zs, int sc, boolean bold) {
-		p.draw(x0 + dx, y0 + dy, layer++ * zs, sc, bold, 0f, 0f, SHADE);
+	private void shade(Pass p, float dx, float dy, int layer, float zs, int sc, boolean bold) {
+		p.draw(x0 + dx, y0 + dy, layer * zs, sc, bold, 0f, 0f, SHADE);
 		if (bold) {
-			p.draw(x0 + boldOffset + dx, y0 + dy, layer++ * zs, sc, true, 0f, 0f, SHADE);
+			p.draw(x0 + boldOffset + dx, y0 + dy, layer * zs, sc, true, 0f, 0f, SHADE);
 		}
-		return layer;
 	}
 
 	/** 후광 세기 — 맥동은 초당 pulse 번 0.4 ~ 1 · 깜박임은 50ms 걸음마다 flicker 확률로 0.35배 */
@@ -491,8 +492,10 @@ public final class QatGlyph implements TextRenderable.Styled {
 		float u1 = g.qat$u1();
 		float v0 = g.qat$v0();
 		float v1 = g.qat$v1();
-		// 사각형 바깥 모서리만 넓힌다(UV 는 그대로) — 굵게는 바닐라 extraThickness 0.1 · 그림자 · 테두리 사본은 SEAM 만큼 더
-		float e = (bold ? 0.1f : 0f) + (mode == SHADE ? SEAM : 0f);
+		// 사각형 바깥 모서리만 넓힌다(UV 는 그대로 · 끝 텍셀이 조금 넓어진다) — 굵게는 바닐라 extraThickness 0.1
+		// 모든 패스를 조금 더: 한 사각형의 가장자리와 다른 사각형의 텍셀 경계(UV 로 갈리는 자리)가 화소 안에서
+		// 조금 어긋나면 그 사이 화소 한 줄이 비어, 줌으로 보면 테두리에 1화소 틈이 보였다
+		float e = (bold ? 0.1f : 0f) + (mode == SHADE ? SHADE_SEAM : SEAM);
 		int n = b.rows;
 		float h = (down - up) / n;
 		// 노이즈 격자는 글꼴 해상도와 무관하게 반 도트 칸 — 1.21.8(16화소 글꼴 · ±½텍셀)에서 보이던 굵기 그대로.
