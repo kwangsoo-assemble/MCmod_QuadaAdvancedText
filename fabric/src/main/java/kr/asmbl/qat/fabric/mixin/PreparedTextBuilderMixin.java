@@ -1,5 +1,8 @@
 package kr.asmbl.qat.fabric.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.font.GlyphInfo;
 import kr.asmbl.qat.common.QatShadowSpec;
 import kr.asmbl.qat.fabric.QatClock;
@@ -95,6 +98,13 @@ abstract class PreparedTextBuilderMixin {
 		this.qat$cp = cp;
 	}
 
+	/** 효과 없는 글(바닐라 길)도 그림자를 글자 도트 1칸에 붙인다 — 밑줄 · 취소선 그림자도 같은 값을 쓴다 */
+	@WrapOperation(method = "accept(ILnet/minecraft/network/chat/Style;Lnet/minecraft/client/gui/font/glyphs/BakedGlyph;)Z", require = 0,
+		at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/font/GlyphInfo;getShadowOffset()F"))
+	private float qat$vanillaShadowOffset(GlyphInfo info, Operation<Float> original, @Local(argsOnly = true) BakedGlyph glyph) {
+		return QatOutline.shadowOffset(original.call(info), glyph);
+	}
+
 	@Inject(method = "accept(ILnet/minecraft/network/chat/Style;Lnet/minecraft/client/gui/font/glyphs/BakedGlyph;)Z",
 		at = @At("HEAD"), cancellable = true)
 	private void qat$accept(int pos, Style style, BakedGlyph glyph, CallbackInfoReturnable<Boolean> cir) {
@@ -109,7 +119,7 @@ abstract class PreparedTextBuilderMixin {
 		float s = r.scale;
 		float adv = QatResolved.advance(info.getAdvance(bold), s);
 		float effectLeft = pos == 0 ? this.x - 1f : this.x;
-		float shadowOffset = info.getShadowOffset();
+		float shadowOffset = QatOutline.shadowOffset(info.getShadowOffset(), glyph);
 		float boldOffset = bold ? info.getBoldOffset() : 0f;
 
 		boolean outlinePass = QatOutline.active;
@@ -180,7 +190,8 @@ abstract class PreparedTextBuilderMixin {
 		if (sh != null) {
 			depth = QatGlyph.lineDepth(sh, true);
 			if (fxShadow != 0) {
-				float w = (sh.kind == QatShadowSpec.Kind.SIGN_GLOW ? 1f : sh.w) * r.scale;
+				// 글자 축과 같은 단위 — shadowOffset 은 이 글자의 도트 1칸 × 크기
+				float w = (sh.kind == QatShadowSpec.Kind.SIGN_GLOW ? 1f : sh.w) * shadowOffset;
 				switch (sh.kind) {
 					case HORIZONTAL -> addEffect(fx.createEffect(x0 + w, y0, x1 + w, y1, 0f, fxShadow, 0, 0f));
 					case VERTICAL -> addEffect(fx.createEffect(x0, y0 + w, x1, y1 + w, 0f, fxShadow, 0, 0f));

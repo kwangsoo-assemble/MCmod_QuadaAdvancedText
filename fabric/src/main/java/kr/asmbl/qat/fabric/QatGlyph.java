@@ -249,7 +249,8 @@ public final class QatGlyph implements TextRenderable.Styled {
 			}
 		} else if (fxBase != 0 && sh.kind != QatShadowSpec.Kind.GLOW) {
 			int sc = tint(fxBase, tr.alpha, tr.bright);
-			float w = sh.kind == QatShadowSpec.Kind.SIGN_GLOW ? signGlowWidth(g) : sh.w;
+			// 축의 너비 w 는 그 글자의 도트 칸 수 — 단위는 accept 가 셈한 그림자 거리(그 글자 도트 1칸 · 바닐라 8텍셀 글자는 1)
+			float w = (sh.kind == QatShadowSpec.Kind.SIGN_GLOW ? 1f : sh.w) * shadowOffset;
 			switch (sh.kind) {
 				case HORIZONTAL -> layer = shade(p, w, 0f, layer, zs, sc, bold);
 				case VERTICAL -> layer = shade(p, 0f, w, layer, zs, sc, bold);
@@ -285,15 +286,6 @@ public final class QatGlyph implements TextRenderable.Styled {
 			p.draw(x0 + boldOffset + dx, y0 + dy, layer++ * zs, sc, true, 0f, 0f, SHADE);
 		}
 		return layer;
-	}
-
-	/** 빛나는 표지판 테두리 너비 — 그 글자의 도트 1칸(M86 고침과 같은 셈) */
-	private float signGlowWidth(BakedSheetGlyphAccessor g) {
-		if (g == null) {
-			return 1f;
-		}
-		float d = QatOutline.dotSize(g);
-		return d > 0f && d < 1f ? d : 1f;
 	}
 
 	/** 후광 세기 — 맥동은 초당 pulse 번 0.4 ~ 1 · 깜박임은 50ms 걸음마다 flicker 확률로 0.35배 */
