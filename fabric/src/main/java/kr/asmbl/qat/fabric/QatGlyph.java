@@ -326,7 +326,12 @@ public final class QatGlyph implements TextRenderable.Styled {
 
 		@Override
 		public RenderType renderType(Font.DisplayMode mode) {
-			return entry.ready ? entry.renderTypes.select(mode) : inner.renderType(mode);
+			if (!entry.ready) {
+				return inner.renderType(mode);
+			}
+			// 빛나는 표지판은 바깥선 8벌을 NORMAL 로 · 본문을 POLYGON_OFFSET(앞으로 밀기)으로 그린다
+			// 후광까지 밀면 비스듬히 볼수록 밀기가 커져 바깥선 앞으로 넘어온다 — 후광은 밀지 않는다(깊이로만 뒤)
+			return entry.renderTypes.select(mode == Font.DisplayMode.POLYGON_OFFSET ? Font.DisplayMode.NORMAL : mode);
 		}
 
 		@Override
