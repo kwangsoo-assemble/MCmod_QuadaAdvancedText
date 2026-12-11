@@ -47,13 +47,14 @@ public final class QatGlyph implements TextRenderable.Styled {
 	private static final Matrix4f PASS = new Matrix4f();
 	private static final QatBands BANDS = new QatBands();
 	private static final float[] WARP = new float[2];
+	/** 금속 염색 줄 수 — 1.21.8 바닐라 글자(8텍셀)의 텍셀 줄 */
+	private static final int METAL_ROWS = 8;
 	// 염색 — renderPasses 동안만 쓴다(렌더 스레드) · DYE 가 null 이면 꼭짓점 색 그대로
 	private static QatDye DYE;
 	private static double DYE_T;
 	private static float DYE_PX;
 	private static float DYE_Y0;
 	private static float DYE_BRIGHT;
-	private static float DYE_TEXEL;
 	private static int DYE_BASE;
 	/** 그림자 패스도 염색 ¼ 을 따른다(그림자 색을 따로 안 준 글) */
 	private static boolean DYE_SHADE;
@@ -138,10 +139,11 @@ public final class QatGlyph implements TextRenderable.Styled {
 		QatBands bands = null;
 		if (r.codes.length > 0 || sh != null || dye != null) {
 			bands = BANDS;
-			// 띠 효과가 있으면 글자 높이 1도트에 띠 하나(바닐라 8줄) · 금속 염색은 텍셀 줄마다 하나 · 그 밖은 통째 한 장
+			// 띠 효과가 있으면 글자 높이 1도트에 띠 하나(바닐라 8줄) · 그 밖은 통째 한 장
+			// 금속 염색은 글자 칸을 8줄로 — 바닐라 8텍셀 글자는 1.21.8 텍셀 줄과 같고, 16텍셀 한글 · 갈무리는 칸 높이에 비례해 줄이 두꺼워진다
 			int rows = 1;
 			if (sheet != null && dye != null && dye.perRow()) {
-				rows = Math.max(1, Math.round((sheet.qat$v1() - sheet.qat$v0()) * ATLAS));
+				rows = Math.max(METAL_ROWS, r.codes.length > 0 ? Math.round(sheet.qat$down() - sheet.qat$up()) : 0);
 			} else if (sheet != null && r.codes.length > 0) {
 				rows = Math.round(sheet.qat$down() - sheet.qat$up());
 			}
@@ -232,8 +234,6 @@ public final class QatGlyph implements TextRenderable.Styled {
 			DYE_BRIGHT = tr.bright;
 			DYE_BASE = color;
 			DYE_SHADE = follow;
-			float dot = QatOutline.dotSize(g);
-			DYE_TEXEL = dot > 0f ? dot : 1f;
 		}
 		Pass p = new Pass(g, b, m, c, light, italic);
 
@@ -543,7 +543,7 @@ public final class QatGlyph implements TextRenderable.Styled {
 				float vb = v0 + (v1 - v0) * (k * sub + si + 1) / (n * sub);
 				float sa = italic ? 1f - 0.25f * ra : 0f;
 				float sb = italic ? 1f - 0.25f * rb : 0f;
-				int row = dy ? (int) Math.floor(((ra + rb) * 0.5f - up) / DYE_TEXEL) : 0;
+				int row = dy ? (int) Math.floor(((ra + rb) * 0.5f - up) / (down - up) * METAL_ROWS) : 0;
 				float yna = (ra - up) / (down - up);
 				float ynb = (rb - up) / (down - up);
 				float bx = x + b.dx[k] + pd + (b.grid ? b.nx[(k * sub + si) % QatBands.MAX_ROWS] * NOISE_CELL : 0f);
