@@ -1,5 +1,7 @@
 package kr.asmbl.qat.fabric;
 
+import kr.asmbl.qat.common.QatBands;
+import kr.asmbl.qat.common.QatCodeEffect;
 import kr.asmbl.qat.common.QatEffectDef;
 import kr.asmbl.qat.common.QatExpr;
 import kr.asmbl.qat.common.QatSpec;
@@ -24,14 +26,17 @@ public final class QatResolved {
 
 	public final QatSpec spec;
 	public final QatEffectDef.Bound[] effects;
+	/** 띠 그리기 효과(글리치 · 크로매틱 · 리퀴드 · 노이즈) — 비었으면 바닐라 사각형 하나로 그린다 */
+	public final QatCodeEffect.Bound[] codes;
 	/** 폭을 바꾸는 크기(0.25 ~ 8) · 위아래 자리(도트) */
 	public final float scale, offset;
 	/** 효과가 글자 칸 밖으로 나가는 최대 도트 */
 	public final float margin;
 
-	private QatResolved(QatSpec spec, QatEffectDef.Bound[] effects, float margin) {
+	private QatResolved(QatSpec spec, QatEffectDef.Bound[] effects, QatCodeEffect.Bound[] codes, float margin) {
 		this.spec = spec;
 		this.effects = effects;
+		this.codes = codes;
 		this.scale = Math.max(0.25f, Math.min(8f, spec.scaleOr1()));
 		this.offset = Math.max(-256f, Math.min(256f, spec.offsetOr0()));
 		this.margin = margin;
@@ -58,6 +63,7 @@ public final class QatResolved {
 	private static QatResolved resolve(String insertion) {
 		QatSpec spec = QatSpecCodec.parse(insertion);
 		List<QatEffectDef.Bound> list = new ArrayList<>();
+		List<QatCodeEffect.Bound> codes = new ArrayList<>();
 		float margin = 0;
 		for (QatSpec.Item it : spec.effects) {
 			QatEffectDef def;
@@ -68,6 +74,11 @@ public final class QatResolved {
 					warn("expr:" + it.params(), "expression error: " + e.getMessage());
 					continue;
 				}
+			} else if (QatEffects.code(it.name()) != null) {
+				QatCodeEffect.Bound cb = QatEffects.code(it.name()).bind(it);
+				codes.add(cb);
+				margin = Math.max(margin, cb.margin());
+				continue;
 			} else {
 				def = QatEffects.get(it.name());
 				if (def == null) {
@@ -78,7 +89,7 @@ public final class QatResolved {
 			list.add(def.bind(it));
 			margin = Math.max(margin, def.margin);
 		}
-		return new QatResolved(spec, list.toArray(new QatEffectDef.Bound[0]), margin);
+		return new QatResolved(spec, list.toArray(new QatEffectDef.Bound[0]), codes.toArray(new QatCodeEffect.Bound[0]), margin);
 	}
 
 	private static void warn(String key, String msg) {
@@ -93,6 +104,13 @@ public final class QatResolved {
 		long frame = QatClock.frame(t);
 		for (QatEffectDef.Bound b : effects) {
 			b.apply(t, index, x, cp, frame, out);
+		}
+	}
+
+	/** 띠 효과를 쌓는다 — bands.rows 는 부르는 쪽이 reset 으로 정해 둔다 · 글자 통째 변형(글리치 튐)은 out 에 더한다 */
+	public void applyBands(double t, int index, float x, QatTransform out, QatBands bands) {
+		for (QatCodeEffect.Bound c : codes) {
+			c.apply(t, index, x, out, bands);
 		}
 	}
 

@@ -2,6 +2,7 @@ package kr.asmbl.qat.fabric.mixin;
 
 import com.mojang.blaze3d.font.GlyphInfo;
 import kr.asmbl.qat.fabric.QatGlyph;
+import kr.asmbl.qat.fabric.QatOutline;
 import kr.asmbl.qat.fabric.QatResolved;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.EmptyArea;
@@ -37,9 +38,6 @@ abstract class PreparedTextBuilderMixin {
 	@Final
 	Font this$0;
 
-	/** 이 줄에서 효과 글자의 순번 */
-	@Unique
-	private int qat$index;
 	/** 바로 앞 accept(int, Style, int) 가 받은 코드포인트 */
 	@Unique
 	private int qat$cp;
@@ -98,7 +96,10 @@ abstract class PreparedTextBuilderMixin {
 
 		TextRenderable.Styled g = glyph.createGlyph(this.x, this.y, color, shadowColor, style, boldOffset, shadowOffset);
 		if (g != null) {
-			addGlyph(new QatGlyph(g, r, qat$index++, qat$cp, this.x, this.y, glyph, color, shadowColor, boldOffset, shadowOffset));
+			// 순번은 바닐라가 주는 글자 자리(pos) — 테두리 8벌이 같은 순번을 받는다(그린 차례로 세면 벌마다 달라 제각각 움직인다)
+			// 위상 x 는 테두리 벌의 밀림을 뺀 자리
+			float phaseX = this.x - QatOutline.dx * shadowOffset;
+			addGlyph(new QatGlyph(g, r, pos, qat$cp, this.x, this.y, phaseX, glyph, color, shadowColor, boldOffset, shadowOffset));
 		} else if (includeEmpty) {
 			addEmptyGlyph(new EmptyArea(this.x, this.y, adv, 7.0f, 9.0f, style));
 		}

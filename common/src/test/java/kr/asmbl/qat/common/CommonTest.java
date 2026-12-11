@@ -197,6 +197,50 @@ class CommonTest {
 		}
 	}
 
+	// ── 코드 효과(띠) ──
+
+	@Test
+	void codeEffectsMoveBands() {
+		for (QatCodeEffect.Def d : QatCodeEffect.BUILTINS.values()) {
+			QatCodeEffect.Bound b = d.bind(QatSpec.Item.of(d.name()));
+			boolean changed = false;
+			for (int k = 0; k < 400 && !changed; k++) {
+				double t = 0.05 + k * 0.137;
+				QatTransform tr = new QatTransform();
+				QatBands bands = new QatBands();
+				bands.reset(8);
+				b.apply(t, 3, 20, tr, bands);
+				changed = !tr.isIdentity() || bands.chroma > 0;
+				for (int r = 0; r < bands.rows && !changed; r++) {
+					changed = bands.dx[r] != 0 || bands.bright[r] != 1f;
+				}
+			}
+			assertTrue(changed, d.name() + " 가 아무것도 안 바꾼다");
+			assertTrue(b.margin() >= 0 && b.margin() <= 64, d.name() + " margin");
+		}
+	}
+
+	@Test
+	void codeEffectParamsOverride() {
+		QatCodeEffect.Def g = QatCodeEffect.BUILTINS.get("glitch");
+		QatCodeEffect.Bound always = g.bind(new QatSpec.Item("glitch", java.util.Map.of("p", "1", "py", "0", "offset", "3")));
+		QatTransform tr = new QatTransform();
+		QatBands bands = new QatBands();
+		bands.reset(8);
+		always.apply(1.234, 0, 0, tr, bands);
+		assertTrue(Math.abs(tr.dx) <= 3f);
+		QatCodeEffect.Bound none = g.bind(new QatSpec.Item("glitch", java.util.Map.of("p", "0", "py", "0")));
+		tr.reset();
+		none.apply(1.234, 0, 0, tr, bands);
+		assertTrue(tr.isIdentity());
+		// 같은 걸음 · 같은 글자는 같은 값(본문 · 그림자 · 잔상이 어긋나지 않게)
+		QatTransform a1 = new QatTransform();
+		QatTransform a2 = new QatTransform();
+		always.apply(5.0, 7, 0, a1, bands);
+		always.apply(5.0 + 0.01, 7, 0, a2, bands);
+		assertEquals(a1.dx, a2.dx);
+	}
+
 	// ── 레거시 ──
 
 	@Test
