@@ -5,3 +5,11 @@ api-version: '1.21'
 description: MiniMessage tags for QuadaAdvancedText effects (effect, shadow_type, dye, scale, offset, qat).
 authors: [kwangsoo]
 website: https://github.com/kwangsoo-assemble/MCmod_QuadaAdvancedText
+commands:
+  qat:
+    description: Send QAT-tagged text to yourself as chat, action bar and title.
+    usage: /qat test [-a] <text>
+    permission: quada_advanced_text.test
+permissions:
+  quada_advanced_text.test:
+    default: op
