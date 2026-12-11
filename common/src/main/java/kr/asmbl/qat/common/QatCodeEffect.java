@@ -58,7 +58,7 @@ public final class QatCodeEffect {
 		// 매끈한 일렁임 — 1.21.8 apply_liquid 식 그대로(T = GameTime·1000 → 초당 0.833 라디안 · 밀림 a 텍셀 · 위상 k1 · k2 는 아틀라스 UV 배율)
 		m.put("liquid", def("liquid", Kind.LIQUID, "a=1 f=0.833 k1=40 k2=25"));
 		// TV 잡음 — 줄 · 글자마다 밝기 0.85 ~ 1.15 · 초당 1.25걸음
-		m.put("noise", def("noise", Kind.NOISE, "f=1.25 min=0.85 max=1.15 a=0"));
+		m.put("noise", def("noise", Kind.NOISE, "f=1.25 min=0.85 max=1.15 a=1"));
 		BUILTINS = java.util.Collections.unmodifiableMap(m);
 	}
 
@@ -107,7 +107,7 @@ public final class QatCodeEffect {
 				case GLITCH -> Math.max(Math.abs(offset), Math.abs(shift) + jitter + chroma * 0.5);
 				case CHROMATIC -> dist + jit;
 				case LIQUID -> Math.abs(a);
-				case NOISE -> Math.abs(a);
+				case NOISE -> Math.abs(a) * 0.25;
 			};
 		}
 
@@ -177,11 +177,19 @@ public final class QatCodeEffect {
 					bands.active = true;
 				}
 				case NOISE -> {
+					// 1.21.8 apply_noise — 걸음마다 줄 · 칸을 ±0.5텍셀 밀고 밝기는 글 전체가 같이(글자 순번을 안 쓴다)
 					long step = (long) Math.floor(t * f);
+					float b = (float) (min + (max - min) * h(step, 0, 100));
 					for (int k = 0; k < rows; k++) {
-						bands.bright[k] *= (float) (min + (max - min) * h(step, i, 100 + k));
-						if (a != 0) {
-							bands.dx[k] += (float) ((h(step, i, 200 + k) * 2 - 1) * a);
+						bands.bright[k] *= b;
+					}
+					if (a != 0) {
+						bands.grid = true;
+						for (int k = 0; k < rows; k++) {
+							bands.nx[k] += (float) ((h(step, i, 200 + k) - 0.5) * a);
+						}
+						for (int c = 0; c < QatBands.MAX_COLS; c++) {
+							bands.ny[c] += (float) ((h(step, i, 300 + c) - 0.5) * a);
 						}
 					}
 					bands.active = true;

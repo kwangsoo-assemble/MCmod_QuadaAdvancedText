@@ -44,14 +44,16 @@ public final class QatGlyph implements TextRenderable.Styled {
 	private static final float[] WARP = new float[2];
 	/** 1.21.8 크로매틱 잔상 색 — 빨강 (1, 0.25, 0) · 청록 (0, 0.75, 1) · 알파 배율 */
 	private static final float CHROMA_ALPHA = 0.75f;
-	/** 후광 한 겹 · 한 방향의 알파(겹과 방향이 겹쳐 쌓인다) */
-	private static final float GLOW_ALPHA = 0.22f;
-	private static final int MAX_COLS = 32;
+	private static final int MAX_COLS = QatBands.MAX_COLS;
+	/** 노이즈 격자 한 칸(도트) */
+	private static final float NOISE_CELL = 0.5f;
 	private static final float ATLAS = 256f;
-	/** 8방향 — 대각은 거리 1 이 되게 줄인다 */
-	private static final float[][] DIR8 = {
-		{-1, 0}, {1, 0}, {0, -1}, {0, 1},
-		{-0.7071f, -0.7071f}, {0.7071f, -0.7071f}, {-0.7071f, 0.7071f}, {0.7071f, 0.7071f}};
+	/**
+	 * 테두리 8방향 — 대각도 (±1, ±1) 그대로(바닐라 빛나는 표지판과 같다).
+	 * 대각을 거리 1 로 줄이면 모서리가 깎여 부드러운 외곽선이 되어 마인크래프트 도트 느낌이 사라진다.
+	 */
+	private static final float[][] SQUARE8 = {
+		{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
 	// 사각 패스 종류
 	private static final int BODY = 0;
 	private static final int SHADE = 1;
@@ -97,11 +99,7 @@ public final class QatGlyph implements TextRenderable.Styled {
 
 	/** 그림자 축이 있는 글의 밑줄 · 취소선 깊이 — 글자 패스를 다 쌓은 위(QatGlyph 와 같은 셈) */
 	public static float lineDepth(QatShadowSpec sh, boolean bold) {
-		return (glowPasses(sh) + shadePasses(sh, bold) + 4) * Z_STEP;
-	}
-
-	private static int glowPasses(QatShadowSpec sh) {
-		return sh != null && sh.kind == QatShadowSpec.Kind.GLOW ? 8 * Math.max(1, (int) Math.ceil(sh.r)) : 0;
+		return (shadePasses(sh, bold) + 4) * Z_STEP;
 	}
 
 	private static int shadePasses(QatShadowSpec sh, boolean bold) {
@@ -132,6 +130,25 @@ public final class QatGlyph implements TextRenderable.Styled {
 		if (tr.alpha < 0.004f) {
 			return;
 		}
+		Matrix4f m = poseFor(pose, tr);
+		if (bands != null && (bands.active || sh != null)) {
+			renderPasses(sheet, bands, sh, tr, t, m, consumer, light, flat);
+			return;
+		}
+		if (tr.alpha == 1f && tr.bright == 1f) {
+			inner.render(m, consumer, light, flat);
+			return;
+		}
+		// 그 프레임 색으로 바닐라 글리프를 새로 만든다 — 그림자 색도 같은 비율(본문 ¼ 규칙이 유지된다)
+		TextRenderable.Styled g = glyph.createGlyph(x0, y0, tint(color, tr.alpha, tr.bright),
+			shadowColor == 0 ? 0 : tint(shadowColor, tr.alpha, tr.bright), inner.style(), boldOffset, shadowOffset);
+		if (g != null) {
+			g.render(m, consumer, light, flat);
+		}
+	}
+
+	/** 그 프레임의 포즈 — 위아래 자리 · 크기(기준선 축) · 효과 변형 */
+	private Matrix4f poseFor(Matrix4fc pose, QatTransform tr) {
 		// 포즈를 왼쪽에 둔다 — 새 행렬에 쓴다(research 13절 함정 2)
 		Matrix4f m = new Matrix4f(pose);
 		if (r.offset != 0) {
@@ -159,23 +176,10 @@ public final class QatGlyph implements TextRenderable.Styled {
 			}
 			m.translate(-cx, -cy, 0);
 		}
-		if (bands != null && (bands.active || sh != null)) {
-			renderPasses(sheet, bands, sh, tr, t, m, consumer, light, flat);
-			return;
-		}
-		if (tr.alpha == 1f && tr.bright == 1f) {
-			inner.render(m, consumer, light, flat);
-			return;
-		}
-		// 그 프레임 색으로 바닐라 글리프를 새로 만든다 — 그림자 색도 같은 비율(본문 ¼ 규칙이 유지된다)
-		TextRenderable.Styled g = glyph.createGlyph(x0, y0, tint(color, tr.alpha, tr.bright),
-			shadowColor == 0 ? 0 : tint(shadowColor, tr.alpha, tr.bright), inner.style(), boldOffset, shadowOffset);
-		if (g != null) {
-			g.render(m, consumer, light, flat);
-		}
+		return m;
 	}
 
-	/** 바닐라 renderChar 차례를 패스로 — 후광 → 그림자(축) → 잔상 둘 → 본문(+굵게) */
+	/** 바닐라 renderChar 차례를 패스로 — 그림자(축) → 잔상 둘 → 본문(+굵게) */
 	private void renderPasses(BakedSheetGlyphAccessor g, QatBands b, QatShadowSpec sh, QatTransform tr, double t,
 							  Matrix4f m, VertexConsumer c, int light, boolean flat) {
 		Style st = inner.style();
@@ -185,20 +189,7 @@ public final class QatGlyph implements TextRenderable.Styled {
 		int layer = 0;
 		Pass p = new Pass(g, b, m, c, light, italic);
 
-		// 1. 후광 — 바깥 겹부터
-		if (sh != null && sh.kind == QatShadowSpec.Kind.GLOW && fxShadow != 0) {
-			int n = Math.max(1, (int) Math.ceil(sh.r));
-			float step = sh.r / n;
-			float k = glowPulse(sh, t);
-			for (int j = n; j >= 1; j--) {
-				float d = j * step;
-				float fall = (float) Math.pow(1f - (j - 1f) / n, 1f + 2f * sh.soft);
-				int col = tint(fxShadow, tr.alpha * k * fall * GLOW_ALPHA, tr.bright);
-				for (float[] dir : DIR8) {
-					p.draw(x0 + dir[0] * d, y0 + dir[1] * d, layer++ * zs, col, false, 0f, 0f, SHADE);
-				}
-			}
-		}
+		// 1. 후광은 따로 구운 그림 한 장으로 — glowGlyph() 가 본문보다 먼저 그린다
 		// 2. 그림자 — 바닐라 대각 · 축 모양
 		if (sh == null) {
 			if (shadowColor != 0) {
@@ -215,7 +206,7 @@ public final class QatGlyph implements TextRenderable.Styled {
 				case HORIZONTAL -> layer = shade(p, w, 0f, layer, zs, sc, bold);
 				case VERTICAL -> layer = shade(p, 0f, w, layer, zs, sc, bold);
 				case OUTLINE, SIGN_GLOW -> {
-					for (float[] dir : DIR8) {
+					for (float[] dir : SQUARE8) {
 						layer = shade(p, dir[0] * w, dir[1] * w, layer, zs, sc, bold);
 					}
 				}
@@ -256,7 +247,7 @@ public final class QatGlyph implements TextRenderable.Styled {
 		return d > 0f && d < 1f ? d : 1f;
 	}
 
-	/** 후광 맥동(초당 pulse 번 · 0.4 ~ 1) · 깜박임(50ms 걸음마다 flicker 확률로 0.35배) */
+	/** 후광 세기 — 맥동은 초당 pulse 번 0.4 ~ 1 · 깜박임은 50ms 걸음마다 flicker 확률로 0.35배 */
 	private float glowPulse(QatShadowSpec sh, double t) {
 		float k = 1f;
 		if (sh.pulse > 0f) {
@@ -266,6 +257,128 @@ public final class QatGlyph implements TextRenderable.Styled {
 			k *= 0.35f;
 		}
 		return k;
+	}
+
+	/** 이 글자의 후광 — 글리프 목록의 본문들 앞에 넣는다(먼저 그려져 이웃 글자 본문을 덮지 않는다) */
+	public TextRenderable.Styled glowGlyph(QatGlowAtlas.Entry entry) {
+		return new Glow(entry);
+	}
+
+	/** 구운 후광 그림 한 장 — 글자와 같은 변형(자리 · 회전 · 크기)을 받는다 */
+	private void renderGlow(QatGlowAtlas.Entry e, Matrix4fc pose, VertexConsumer c, int light, boolean flat) {
+		QatShadowSpec sh = r.shadow;
+		if (sh == null || fxShadow == 0 || !(glyph instanceof BakedSheetGlyph)) {
+			return;
+		}
+		BakedSheetGlyphAccessor g = (BakedSheetGlyphAccessor) (Object) glyph;
+		QatTransform tr = TR;
+		double t = QatClock.seconds();
+		r.apply(t, index, px, cp, tr);
+		if (r.codes.length > 0) {
+			// 글자 통째 변형(글리치 튐 · 블링크)은 후광도 같이 받는다
+			BANDS.reset(1);
+			r.applyBands(t, index, px, tr, BANDS);
+		}
+		int col = tint(fxShadow, tr.alpha * glowPulse(sh, t), tr.bright);
+		if (((col >>> 24) & 0xFF) == 0) {
+			return;
+		}
+		Matrix4f m = poseFor(pose, tr);
+		Style st = inner.style();
+		// 굵게는 본문 둘(x · x + boldOffset)의 가운데에 한 장
+		float bx = x0 + g.qat$left() + (st.isBold() ? boldOffset * 0.5f : 0f);
+		float by = y0 + g.qat$up();
+		float ra = g.qat$up() + e.y0;
+		float rb = g.qat$up() + e.y1;
+		float sa = st.isItalic() ? 1f - 0.25f * ra : 0f;
+		float sb = st.isItalic() ? 1f - 0.25f * rb : 0f;
+		// 배경(−0.01) 뒤 — 배경은 글보다 나중에 그려져서, 앞에 두면 후광이 깊이를 써서 배경을 지운다 · 뒤에 두면 배경이 후광 위에 섞인다
+		float z = flat ? 0f : -0.01f - Z_STEP;
+		c.addVertex(m, bx + e.x0 + sa, by + e.y0, z).setColor(col).setUv(e.u0, e.v0).setLight(light);
+		c.addVertex(m, bx + e.x0 + sb, by + e.y1, z).setColor(col).setUv(e.u0, e.v1).setLight(light);
+		c.addVertex(m, bx + e.x1 + sb, by + e.y1, z).setColor(col).setUv(e.u1, e.v1).setLight(light);
+		c.addVertex(m, bx + e.x1 + sa, by + e.y0, z).setColor(col).setUv(e.u1, e.v0).setLight(light);
+	}
+
+	private final class Glow implements TextRenderable.Styled {
+		private final QatGlowAtlas.Entry entry;
+
+		Glow(QatGlowAtlas.Entry entry) {
+			this.entry = entry;
+		}
+
+		@Override
+		public void render(Matrix4fc pose, VertexConsumer consumer, int light, boolean flat) {
+			if (entry.ready) {
+				renderGlow(entry, pose, consumer, light, flat);
+			} else {
+				QatGlowAtlas.advance(entry);
+			}
+		}
+
+		// 아직 안 구워졌으면 본문 것을 빌려 준다(아무것도 안 그린다)
+
+		@Override
+		public RenderType renderType(Font.DisplayMode mode) {
+			return entry.ready ? entry.renderTypes.select(mode) : inner.renderType(mode);
+		}
+
+		@Override
+		public GpuTextureView textureView() {
+			return entry.ready ? entry.view : inner.textureView();
+		}
+
+		@Override
+		public GuiPipeline guiPipeline() {
+			return entry.ready ? entry.renderTypes.guiPipeline() : inner.guiPipeline();
+		}
+
+		@Override
+		public float left() {
+			return QatGlyph.this.left();
+		}
+
+		@Override
+		public float top() {
+			return QatGlyph.this.top();
+		}
+
+		@Override
+		public float right() {
+			return QatGlyph.this.right();
+		}
+
+		@Override
+		public float bottom() {
+			return QatGlyph.this.bottom();
+		}
+
+		@Override
+		public Style style() {
+			return inner.style();
+		}
+
+		// 눌리는 자리는 본문이 맡는다 — 후광은 빈 자리
+
+		@Override
+		public float activeLeft() {
+			return x0;
+		}
+
+		@Override
+		public float activeTop() {
+			return y0;
+		}
+
+		@Override
+		public float activeRight() {
+			return x0;
+		}
+
+		@Override
+		public float activeBottom() {
+			return y0;
+		}
 	}
 
 	/** 한 패스 그리기 — 시트 글리프면 사각을 직접 · 아니면 글리프를 그 색으로 새로 만들어 밀어 그린다 */
@@ -323,10 +436,27 @@ public final class QatGlyph implements TextRenderable.Styled {
 		float v1 = g.qat$v1();
 		float e = bold ? 0.1f : 0f;
 		int n = b.rows;
-		int cols = b.warp ? Math.max(1, Math.min(MAX_COLS, Math.round(right - left))) : 1;
-		// 비틀기는 텍셀 단위(1.21.8 q.texel) — 그 글자의 텍셀 1칸 화면 크기를 곱한다
-		float texel = b.warp ? QatOutline.dotSize(g) : 0f;
 		float h = (down - up) / n;
+		// 노이즈 격자는 글꼴 해상도와 무관하게 반 도트 칸 — 1.21.8(16화소 글꼴 · ±½텍셀)에서 보이던 굵기 그대로.
+		// 8화소 글꼴에 텍셀(1도트) 칸 · ±½도트를 쓰면 1도트 획이 조각나 글자를 못 읽는다
+		int sub = 1;
+		int cols = 1;
+		if (b.grid) {
+			sub = Math.max(1, Math.min(4, Math.round(h / NOISE_CELL)));
+			cols = Math.max(1, Math.min(MAX_COLS, Math.round((right - left) / NOISE_CELL)));
+		}
+		if (b.warp) {
+			// 비틀기는 1도트 칸마다
+			cols = Math.max(cols, Math.min(MAX_COLS, Math.round(right - left)));
+		}
+		// 비틀기는 텍셀 단위(1.21.8 q.texel) — 그 글자의 텍셀 1칸 화면 크기를 곱한다
+		float texel = 0f;
+		if (b.warp) {
+			texel = QatOutline.dotSize(g);
+			if (texel <= 0f) {
+				texel = 1f;
+			}
+		}
 		float cw = (right - left) / cols;
 		for (int k = 0; k < n; k++) {
 			float pd = passDx;
@@ -342,26 +472,30 @@ public final class QatGlyph implements TextRenderable.Styled {
 			if (((col >>> 24) & 0xFF) == 0) {
 				continue;
 			}
-			float ra = up + k * h;
-			float rb = ra + h;
-			float ya = y + ra + pdy - (k == 0 ? e : 0f);
-			float yb = y + rb + pdy + (k == n - 1 ? e : 0f);
-			float va = v0 + (v1 - v0) * k / n;
-			float vb = v0 + (v1 - v0) * (k + 1) / n;
-			float sa = italic ? 1f - 0.25f * ra : 0f;
-			float sb = italic ? 1f - 0.25f * rb : 0f;
-			float bx = x + b.dx[k] + pd;
-			for (int ci = 0; ci < cols; ci++) {
-				float la = left + ci * cw;
-				float lb = la + cw;
-				float ua = u0 + (u1 - u0) * ci / cols;
-				float ub = u0 + (u1 - u0) * (ci + 1) / cols;
-				float ea = ci == 0 ? -e : 0f;
-				float eb = ci == cols - 1 ? e : 0f;
-				vertex(m, c, b, texel, bx + la + sa + ea, ya, z, ua, va, col, light);
-				vertex(m, c, b, texel, bx + la + sb + ea, yb, z, ua, vb, col, light);
-				vertex(m, c, b, texel, bx + lb + sb + eb, yb, z, ub, vb, col, light);
-				vertex(m, c, b, texel, bx + lb + sa + eb, ya, z, ub, va, col, light);
+			for (int si = 0; si < sub; si++) {
+				float ra = up + (k + (float) si / sub) * h;
+				float rb = up + (k + (float) (si + 1) / sub) * h;
+				float ya = y + ra + pdy - (k == 0 && si == 0 ? e : 0f);
+				float yb = y + rb + pdy + (k == n - 1 && si == sub - 1 ? e : 0f);
+				float va = v0 + (v1 - v0) * (k * sub + si) / (n * sub);
+				float vb = v0 + (v1 - v0) * (k * sub + si + 1) / (n * sub);
+				float sa = italic ? 1f - 0.25f * ra : 0f;
+				float sb = italic ? 1f - 0.25f * rb : 0f;
+				float bx = x + b.dx[k] + pd + (b.grid ? b.nx[(k * sub + si) % QatBands.MAX_ROWS] * NOISE_CELL : 0f);
+				for (int ci = 0; ci < cols; ci++) {
+					float la = left + ci * cw;
+					float lb = la + cw;
+					float ua = u0 + (u1 - u0) * ci / cols;
+					float ub = u0 + (u1 - u0) * (ci + 1) / cols;
+					float ea = ci == 0 ? -e : 0f;
+					float eb = ci == cols - 1 ? e : 0f;
+					// 칸 세로 밀림은 같은 칸의 모든 줄에 같게 — 줄 사이가 세로로 벌어지지 않는다
+					float cy = b.grid ? b.ny[ci % MAX_COLS] * NOISE_CELL : 0f;
+					vertex(m, c, b, texel, bx + la + sa + ea, ya + cy, z, ua, va, col, light);
+					vertex(m, c, b, texel, bx + la + sb + ea, yb + cy, z, ua, vb, col, light);
+					vertex(m, c, b, texel, bx + lb + sb + eb, yb + cy, z, ub, vb, col, light);
+					vertex(m, c, b, texel, bx + lb + sa + eb, ya + cy, z, ub, va, col, light);
+				}
 			}
 		}
 	}

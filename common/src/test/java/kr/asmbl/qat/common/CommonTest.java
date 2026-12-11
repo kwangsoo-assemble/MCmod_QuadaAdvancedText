@@ -210,7 +210,7 @@ class CommonTest {
 				QatBands bands = new QatBands();
 				bands.reset(8);
 				b.apply(t, 3, 20, tr, bands);
-				changed = !tr.isIdentity() || bands.chroma > 0 || (bands.warp && bands.warpA != 0);
+				changed = !tr.isIdentity() || bands.chroma > 0 || (bands.warp && bands.warpA != 0) || bands.grid;
 				for (int r = 0; r < bands.rows && !changed; r++) {
 					changed = bands.dx[r] != 0 || bands.bright[r] != 1f;
 				}
@@ -228,7 +228,7 @@ class CommonTest {
 		assertTrue(o.hasColor);
 		assertEquals(0xFF112233, o.color);
 		QatShadowSpec thin = QatShadowSpec.of(QatSpec.Item.of("thin_outline"));
-		assertEquals(1f / 3f, thin.w, 1e-6);
+		assertEquals(0.5f, thin.w, 1e-6);
 		assertTrue(!thin.hasColor);
 		QatShadowSpec g = QatShadowSpec.of(new QatSpec.Item("glow", java.util.Map.of("r", "99", "c", "80FF0000")));
 		assertEquals((float) QatShadowSpec.GLOW_MAX_RADIUS, g.r);

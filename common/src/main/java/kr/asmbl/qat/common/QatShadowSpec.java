@@ -66,14 +66,14 @@ public final class QatShadowSpec {
 			case "horizontal" -> kind = Kind.HORIZONTAL;
 			case "vertical" -> kind = Kind.VERTICAL;
 			case "outline" -> kind = Kind.OUTLINE;
-			// 1.21.8 두꺼운 · 얇은 아웃라인 — ⅔ · ⅓ 텍셀
+			// 기본 글꼴 도트 기준 고정 폭 — 두꺼운 = 1도트(outline 과 같다) · 얇은 = ½도트 (🙋 «기본 폰트를 기준으로 같은 폭, 얇은 폭으로 고정된 폭»)
 			case "thick_outline" -> {
 				kind = Kind.OUTLINE;
-				w = it.num("w", 2.0 / 3.0);
+				w = it.num("w", 1);
 			}
 			case "thin_outline" -> {
 				kind = Kind.OUTLINE;
-				w = it.num("w", 1.0 / 3.0);
+				w = it.num("w", 0.5);
 			}
 			case "glow" -> kind = Kind.GLOW;
 			case "sign_glow" -> kind = Kind.SIGN_GLOW;

@@ -2,6 +2,7 @@ package kr.asmbl.qat.fabric.mixin;
 
 import com.mojang.blaze3d.font.GlyphInfo;
 import kr.asmbl.qat.common.QatShadowSpec;
+import kr.asmbl.qat.fabric.QatGlowAtlas;
 import kr.asmbl.qat.fabric.QatGlyph;
 import kr.asmbl.qat.fabric.QatOutline;
 import kr.asmbl.qat.fabric.QatResolved;
@@ -9,6 +10,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.EmptyArea;
 import net.minecraft.client.gui.font.TextRenderable;
 import net.minecraft.client.gui.font.glyphs.BakedGlyph;
+import net.minecraft.client.gui.font.glyphs.BakedSheetGlyph;
 import net.minecraft.client.gui.font.glyphs.EffectGlyph;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
@@ -42,6 +44,19 @@ abstract class PreparedTextBuilderMixin {
 	/** 바로 앞 accept(int, Style, int) 가 받은 코드포인트 */
 	@Unique
 	private int qat$cp;
+
+	@Shadow
+	@Final
+	private java.util.List<TextRenderable.Styled> glyphs;
+
+	/** 이 글에 넣은 후광 수 — 후광은 글리프 목록 맨 앞에 차례로 모은다 */
+	@Unique
+	private int qat$glowCount;
+
+	@Shadow
+	private void markSize(float left, float top, float right, float bottom) {
+		throw new AssertionError();
+	}
 
 	@Shadow
 	private void markBackground(float x, float y, float advance) {
@@ -103,8 +118,18 @@ abstract class PreparedTextBuilderMixin {
 			// 순번은 바닐라가 주는 글자 자리(pos) — 테두리 8벌이 같은 순번을 받는다(그린 차례로 세면 벌마다 달라 제각각 움직인다)
 			// 위상 x 는 테두리 벌의 밀림을 뺀 자리
 			float phaseX = this.x - QatOutline.offX;
-			addGlyph(new QatGlyph(g, r, pos, qat$cp, this.x, this.y, phaseX, glyph, color, shadowColor, boldOffset, shadowOffset,
-				fxShadow, outlinePass));
+			QatGlyph qg = new QatGlyph(g, r, pos, qat$cp, this.x, this.y, phaseX, glyph, color, shadowColor, boldOffset, shadowOffset,
+				fxShadow, outlinePass);
+			if (sh != null && sh.kind == QatShadowSpec.Kind.GLOW && fxShadow != 0 && glyph instanceof BakedSheetGlyph) {
+				QatGlowAtlas.Entry glow = QatGlowAtlas.request((BakedSheetGlyphAccessor) (Object) glyph, g.textureView(), sh.r, sh.soft);
+				if (glow != null) {
+					// 후광은 모든 본문보다 먼저 — GUI 는 목록 차례대로 그려서, 뒤에 두면 이웃 글자 본문을 덮는다
+					TextRenderable.Styled gg = qg.glowGlyph(glow);
+					this.glyphs.add(Math.min(this.qat$glowCount++, this.glyphs.size()), gg);
+					markSize(gg.left(), gg.top(), gg.right(), gg.bottom());
+				}
+			}
+			addGlyph(qg);
 		} else if (includeEmpty) {
 			addEmptyGlyph(new EmptyArea(this.x, this.y, adv, 7.0f, 9.0f, style));
 		}

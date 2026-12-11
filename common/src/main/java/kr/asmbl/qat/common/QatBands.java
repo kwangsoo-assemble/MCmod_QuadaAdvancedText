@@ -9,6 +9,7 @@ import java.util.Arrays;
 public final class QatBands {
 
 	public static final int MAX_ROWS = 32;
+	public static final int MAX_COLS = 32;
 
 	/** 이번 글자의 띠 수(1 ~ MAX_ROWS) */
 	public int rows;
@@ -37,6 +38,13 @@ public final class QatBands {
 	public double warpT;
 	public float warpK1;
 	public float warpK2;
+	/**
+	 * 노이즈 격자 — 1.21.8 apply_noise 처럼 줄마다 가로 · 칸(텍셀 열)마다 세로로 민다(텍셀 단위).
+	 * 줄 밀림은 줄에만 · 칸 밀림은 칸에만 걸려 같은 칸의 줄끼리는 세로로 벌어지지 않는다.
+	 */
+	public boolean grid;
+	public final float[] nx = new float[MAX_ROWS];
+	public final float[] ny = new float[MAX_COLS];
 
 	public void reset(int rows) {
 		this.rows = Math.max(1, Math.min(MAX_ROWS, rows));
@@ -51,5 +59,8 @@ public final class QatBands {
 		active = false;
 		warp = false;
 		warpA = 0f;
+		grid = false;
+		Arrays.fill(nx, 0f);
+		Arrays.fill(ny, 0f);
 	}
 }

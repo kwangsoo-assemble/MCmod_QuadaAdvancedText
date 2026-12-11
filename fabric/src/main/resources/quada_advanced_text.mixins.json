@@ -8,6 +8,7 @@
 		"FontAccessor",
 		"FontOutlineMixin",
 		"FontSplitterMixin",
+		"FontTextureMixin",
 		"PreparedTextBuilderMixin",
 		"ResourceManagerMixin",
 		"StyleAccessor",
