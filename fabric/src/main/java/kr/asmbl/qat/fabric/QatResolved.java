@@ -2,6 +2,7 @@ package kr.asmbl.qat.fabric;
 
 import kr.asmbl.qat.common.QatBands;
 import kr.asmbl.qat.common.QatCodeEffect;
+import kr.asmbl.qat.common.QatDye;
 import kr.asmbl.qat.common.QatEffectDef;
 import kr.asmbl.qat.common.QatExpr;
 import kr.asmbl.qat.common.QatShadowSpec;
@@ -31,16 +32,19 @@ public final class QatResolved {
 	public final QatCodeEffect.Bound[] codes;
 	/** 그림자 축 — null 이면 바닐라 그림자 그대로 */
 	public final QatShadowSpec shadow;
+	/** 염색 — null 이면 본문 색 그대로 */
+	public final QatDye dye;
 	/** 폭을 바꾸는 크기(0.25 ~ 8) · 위아래 자리(도트) */
 	public final float scale, offset;
 	/** 효과가 글자 칸 밖으로 나가는 최대 도트 */
 	public final float margin;
 
-	private QatResolved(QatSpec spec, QatEffectDef.Bound[] effects, QatCodeEffect.Bound[] codes, QatShadowSpec shadow, float margin) {
+	private QatResolved(QatSpec spec, QatEffectDef.Bound[] effects, QatCodeEffect.Bound[] codes, QatShadowSpec shadow, QatDye dye, float margin) {
 		this.spec = spec;
 		this.effects = effects;
 		this.codes = codes;
 		this.shadow = shadow;
+		this.dye = dye;
 		this.scale = Math.max(0.25f, Math.min(8f, spec.scaleOr1()));
 		this.offset = Math.max(-256f, Math.min(256f, spec.offsetOr0()));
 		this.margin = margin;
@@ -48,10 +52,10 @@ public final class QatResolved {
 
 	/** 효과 정보가 없는 insertion 이면 null — 바닐라로 그린다 */
 	public static QatResolved of(String insertion) {
-		if (!QatSpecCodec.isQat(insertion)) {
+		if (!QatSpecCodec.isQat(insertion) || QatConfig.mode == QatConfig.Mode.OFF) {
 			return null;
 		}
-		int gen = QatEffects.generation();
+		int gen = QatEffects.generation() * 31 + QatConfig.generation();
 		if (gen != cacheGeneration || CACHE.size() > 2048) {
 			CACHE.clear();
 			cacheGeneration = gen;
@@ -69,7 +73,9 @@ public final class QatResolved {
 		List<QatEffectDef.Bound> list = new ArrayList<>();
 		List<QatCodeEffect.Bound> codes = new ArrayList<>();
 		float margin = 0;
-		for (QatSpec.Item it : spec.effects) {
+		// 색만 — 움직임(수식 효과 · 띠 효과)을 뺀다
+		boolean motion = QatConfig.mode != QatConfig.Mode.COLOR_ONLY;
+		for (QatSpec.Item it : motion ? spec.effects : List.<QatSpec.Item>of()) {
 			QatEffectDef def;
 			if (it.name().equals("expr")) {
 				try {
@@ -103,11 +109,15 @@ public final class QatResolved {
 		if (shadow != null) {
 			margin = Math.max(margin, shadow.margin());
 		}
-		return new QatResolved(spec, list.toArray(new QatEffectDef.Bound[0]), codes.toArray(new QatCodeEffect.Bound[0]), shadow, margin);
+		QatDye dye = QatDye.of(spec.dye);
+		if (spec.dye != null && dye == null) {
+			warn("dye=" + spec.dye.name(), "unknown dye");
+		}
+		return new QatResolved(spec, list.toArray(new QatEffectDef.Bound[0]), codes.toArray(new QatCodeEffect.Bound[0]), shadow, dye, margin);
 	}
 
 	private static void warn(String key, String msg) {
-		if (WARNED.size() < 256 && WARNED.add(key)) {
+		if (QatConfig.logUnknown && WARNED.size() < 256 && WARNED.add(key)) {
 			QuadaAdvancedText.LOG.warn("{}: {}", msg, key);
 		}
 	}

@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.font.GlyphInfo;
+import kr.asmbl.qat.fabric.QatConfig;
 import kr.asmbl.qat.fabric.QatOutline;
 import kr.asmbl.qat.fabric.QatResolved;
 import net.minecraft.client.gui.Font;
@@ -37,7 +38,7 @@ abstract class FontOutlineMixin {
 		at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/font/GlyphInfo;getShadowOffset()F", ordinal = 0))
 	private float qat$outlineOffsetX(GlyphInfo info, Operation<Float> original, @Local BakedGlyph glyph,
 									 @Local(argsOnly = true, ordinal = 0) int dx) {
-		float v = QatOutline.fixedOffset(original.call(info), glyph);
+		float v = QatConfig.signGlowFixOn() ? QatOutline.fixedOffset(original.call(info), glyph) : original.call(info);
 		QatOutline.offX = dx * v;
 		return v;
 	}
@@ -45,7 +46,7 @@ abstract class FontOutlineMixin {
 	@WrapOperation(method = "lambda$prepare8xTextOutline$0", require = 0,
 		at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/font/GlyphInfo;getShadowOffset()F", ordinal = 1))
 	private float qat$outlineOffsetY(GlyphInfo info, Operation<Float> original, @Local BakedGlyph glyph) {
-		return QatOutline.fixedOffset(original.call(info), glyph);
+		return QatConfig.signGlowFixOn() ? QatOutline.fixedOffset(original.call(info), glyph) : original.call(info);
 	}
 
 	@Inject(method = "lambda$prepare8xTextOutline$0", at = @At("HEAD"), require = 0)

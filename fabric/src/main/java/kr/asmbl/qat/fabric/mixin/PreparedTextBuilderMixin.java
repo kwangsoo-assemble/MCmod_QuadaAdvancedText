@@ -2,6 +2,8 @@ package kr.asmbl.qat.fabric.mixin;
 
 import com.mojang.blaze3d.font.GlyphInfo;
 import kr.asmbl.qat.common.QatShadowSpec;
+import kr.asmbl.qat.fabric.QatClock;
+import kr.asmbl.qat.fabric.QatConfig;
 import kr.asmbl.qat.fabric.QatGlowAtlas;
 import kr.asmbl.qat.fabric.QatGlyph;
 import kr.asmbl.qat.fabric.QatOutline;
@@ -120,8 +122,9 @@ abstract class PreparedTextBuilderMixin {
 			float phaseX = this.x - QatOutline.offX;
 			QatGlyph qg = new QatGlyph(g, r, pos, qat$cp, this.x, this.y, phaseX, glyph, color, shadowColor, boldOffset, shadowOffset,
 				fxShadow, outlinePass);
-			if (sh != null && sh.kind == QatShadowSpec.Kind.GLOW && fxShadow != 0 && glyph instanceof BakedSheetGlyph) {
-				QatGlowAtlas.Entry glow = QatGlowAtlas.request((BakedSheetGlyphAccessor) (Object) glyph, g.textureView(), sh.r, sh.soft);
+			float glowR = Math.min(sh == null ? 0f : sh.r, QatConfig.glowMaxRadius);
+			if (sh != null && sh.kind == QatShadowSpec.Kind.GLOW && fxShadow != 0 && glowR > 0f && glyph instanceof BakedSheetGlyph) {
+				QatGlowAtlas.Entry glow = QatGlowAtlas.request((BakedSheetGlyphAccessor) (Object) glyph, g.textureView(), glowR, sh.soft);
 				if (glow != null) {
 					// 후광은 모든 본문보다 먼저 — GUI 는 목록 차례대로 그려서, 뒤에 두면 이웃 글자 본문을 덮는다
 					TextRenderable.Styled gg = qg.glowGlyph(glow, this.qat$glowCount);
@@ -141,11 +144,23 @@ abstract class PreparedTextBuilderMixin {
 			float right = this.x + adv;
 			// 그림자 축이 있으면 바닐라 대각 그림자 대신 축 모양을 선에도 건다(설계 3-4 · 1.21.8 처럼 선만 그림자 없이 뜨지 않게)
 			int lineShadow = sh == null ? shadowColor : 0;
+			int lineFx = fxShadow;
+			int lineColor = color;
+			// 염색 — 선은 한 색 사각형이라 선 가운데 색 하나 · 그림자가 본문 ¼ 이면 같이 따른다
+			if (r.dye != null && !outlinePass) {
+				int rgb = r.dye.rgb(QatClock.seconds(), (effectLeft + right) * 0.5f - QatOutline.offX, this.y + 4.5f, 0.5f, 3, color);
+				lineColor = (color & 0xFF000000) | rgb;
+				if (style.getShadowColor() == null) {
+					int q = (rgb >> 2) & 0x3F3F3F;
+					lineShadow = lineShadow == 0 ? 0 : (lineShadow & 0xFF000000) | q;
+					lineFx = lineFx == 0 || sh.hasColor ? lineFx : (lineFx & 0xFF000000) | q;
+				}
+			}
 			if (style.isStrikethrough()) {
-				qat$line(fx, effectLeft, right, this.y + 4.5f - 1f, this.y + 4.5f, r, sh, fxShadow, color, lineShadow, shadowOffset * s);
+				qat$line(fx, effectLeft, right, this.y + 4.5f - 1f, this.y + 4.5f, r, sh, lineFx, lineColor, lineShadow, shadowOffset * s);
 			}
 			if (style.isUnderlined()) {
-				qat$line(fx, effectLeft, right, this.y + 9.0f - 1f, this.y + 9.0f, r, sh, fxShadow, color, lineShadow, shadowOffset * s);
+				qat$line(fx, effectLeft, right, this.y + 9.0f - 1f, this.y + 9.0f, r, sh, lineFx, lineColor, lineShadow, shadowOffset * s);
 			}
 		}
 		this.x += adv;

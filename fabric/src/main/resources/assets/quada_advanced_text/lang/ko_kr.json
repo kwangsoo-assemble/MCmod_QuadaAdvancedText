@@ -1,0 +1,10 @@
+{
+	"qat.config.title": "QuadaAdvancedText",
+	"qat.config.mode": "효과",
+	"qat.config.mode.all": "모두",
+	"qat.config.mode.color_only": "색만(움직임 끔)",
+	"qat.config.mode.off": "끔(바닐라)",
+	"qat.config.glowMaxRadius": "후광 반경 상한",
+	"qat.config.signGlowFix": "빛나는 표지판 테두리 고침",
+	"qat.config.logUnknown": "모르는 이름 로그"
+}

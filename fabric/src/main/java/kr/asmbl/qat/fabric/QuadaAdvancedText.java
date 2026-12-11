@@ -11,6 +11,7 @@ public final class QuadaAdvancedText implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		QatConfig.load();
 		LOG.info("QuadaAdvancedText ready — {} built-in effects", QatEffects.builtinCount());
 	}
 }

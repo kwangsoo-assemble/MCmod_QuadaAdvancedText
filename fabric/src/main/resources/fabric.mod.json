@@ -15,6 +15,9 @@
 	"entrypoints": {
 		"client": [
 			"kr.asmbl.qat.fabric.QuadaAdvancedText"
+		],
+		"modmenu": [
+			"kr.asmbl.qat.fabric.QatModMenu"
 		]
 	},
 	"mixins": [

@@ -1,0 +1,10 @@
+{
+	"qat.config.title": "QuadaAdvancedText",
+	"qat.config.mode": "Effects",
+	"qat.config.mode.all": "All",
+	"qat.config.mode.color_only": "Color only (no motion)",
+	"qat.config.mode.off": "Off (vanilla)",
+	"qat.config.glowMaxRadius": "Max glow radius",
+	"qat.config.signGlowFix": "Glowing sign outline fix",
+	"qat.config.logUnknown": "Log unknown names"
+}
