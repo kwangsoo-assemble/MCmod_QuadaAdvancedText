@@ -13,6 +13,7 @@
 		"ResourceManagerMixin",
 		"StyleAccessor",
 		"SubmitNodeCollectionMixin",
+		"TextDisplayRendererMixin",
 		"StyleInsertionMixin",
 		"compat.VanillaHudCaptureMixin"
 	],
