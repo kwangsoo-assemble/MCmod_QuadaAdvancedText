@@ -98,7 +98,7 @@ abstract class PreparedTextBuilderMixin {
 
 		TextRenderable.Styled g = glyph.createGlyph(this.x, this.y, color, shadowColor, style, boldOffset, shadowOffset);
 		if (g != null) {
-			addGlyph(new QatGlyph(g, r, qat$index++, qat$cp, this.x, this.y));
+			addGlyph(new QatGlyph(g, r, qat$index++, qat$cp, this.x, this.y, glyph, color, shadowColor, boldOffset, shadowOffset));
 		} else if (includeEmpty) {
 			addEmptyGlyph(new EmptyArea(this.x, this.y, adv, 7.0f, 9.0f, style));
 		}
