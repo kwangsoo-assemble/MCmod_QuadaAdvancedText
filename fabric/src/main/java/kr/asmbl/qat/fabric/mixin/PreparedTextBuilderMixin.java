@@ -124,7 +124,7 @@ abstract class PreparedTextBuilderMixin {
 				QatGlowAtlas.Entry glow = QatGlowAtlas.request((BakedSheetGlyphAccessor) (Object) glyph, g.textureView(), sh.r, sh.soft);
 				if (glow != null) {
 					// 후광은 모든 본문보다 먼저 — GUI 는 목록 차례대로 그려서, 뒤에 두면 이웃 글자 본문을 덮는다
-					TextRenderable.Styled gg = qg.glowGlyph(glow);
+					TextRenderable.Styled gg = qg.glowGlyph(glow, this.qat$glowCount);
 					this.glyphs.add(Math.min(this.qat$glowCount++, this.glyphs.size()), gg);
 					markSize(gg.left(), gg.top(), gg.right(), gg.bottom());
 				}

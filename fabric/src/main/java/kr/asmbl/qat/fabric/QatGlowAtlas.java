@@ -340,6 +340,7 @@ public final class QatGlowAtlas {
 		p.view = RenderSystem.getDevice().createTextureView(p.texture);
 		p.resources = new TextureResources(p.texture, p.view, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 		Minecraft.getInstance().getTextureManager().registerProvider(p.id, new ExternalTextureProvider(p.resources));
+		// 바닐라 글 렌더 타입 그대로 — «향상된 투명도»(바닐라 OIT)를 켜면 후광도 같이 탄다
 		p.renderTypes = GlyphRenderTypes.createForColorTexture(p.id);
 		return p;
 	}

@@ -35,6 +35,10 @@ public final class QatGlyph implements TextRenderable.Styled {
 	public static final float PIVOT_Y = 4f;
 	/** 월드 글 패스 사이 깊이(글 단위) — 텍스트 디스플레이 기본 크기에서 0.1mm · 6 ~ 10블록 거리까지 갈린다 */
 	public static final float Z_STEP = 0.004f;
+	// 후광 깊이 칸 — 같은 글의 후광끼리 같은 깊이면 깊이 다툼으로 줄무늬가 난다 · 뒤에 넣은 후광일수록 한 칸 앞(먼저 그린 이웃 후광 위에 섞인다)
+	private static final int GLOW_SLOTS = 32;
+	private static final float GLOW_STEP = 0.002f;
+	private static final float GLOW_BACK = -0.01f - Z_STEP - GLOW_SLOTS * GLOW_STEP;
 
 	/** 렌더 스레드에서만 쓴다 — 글자마다 새로 만들지 않는다 */
 	private static final QatTransform TR = new QatTransform();
@@ -260,12 +264,12 @@ public final class QatGlyph implements TextRenderable.Styled {
 	}
 
 	/** 이 글자의 후광 — 글리프 목록의 본문들 앞에 넣는다(먼저 그려져 이웃 글자 본문을 덮지 않는다) */
-	public TextRenderable.Styled glowGlyph(QatGlowAtlas.Entry entry) {
-		return new Glow(entry);
+	public TextRenderable.Styled glowGlyph(QatGlowAtlas.Entry entry, int slot) {
+		return new Glow(entry, slot);
 	}
 
 	/** 구운 후광 그림 한 장 — 글자와 같은 변형(자리 · 회전 · 크기)을 받는다 */
-	private void renderGlow(QatGlowAtlas.Entry e, Matrix4fc pose, VertexConsumer c, int light, boolean flat) {
+	private void renderGlow(QatGlowAtlas.Entry e, int slot, Matrix4fc pose, VertexConsumer c, int light, boolean flat) {
 		QatShadowSpec sh = r.shadow;
 		if (sh == null || fxShadow == 0 || !(glyph instanceof BakedSheetGlyph)) {
 			return;
@@ -293,7 +297,7 @@ public final class QatGlyph implements TextRenderable.Styled {
 		float sa = st.isItalic() ? 1f - 0.25f * ra : 0f;
 		float sb = st.isItalic() ? 1f - 0.25f * rb : 0f;
 		// 배경(−0.01) 뒤 — 배경은 글보다 나중에 그려져서, 앞에 두면 후광이 깊이를 써서 배경을 지운다 · 뒤에 두면 배경이 후광 위에 섞인다
-		float z = flat ? 0f : -0.01f - Z_STEP;
+		float z = flat ? 0f : GLOW_BACK + (slot % GLOW_SLOTS) * GLOW_STEP;
 		c.addVertex(m, bx + e.x0 + sa, by + e.y0, z).setColor(col).setUv(e.u0, e.v0).setLight(light);
 		c.addVertex(m, bx + e.x0 + sb, by + e.y1, z).setColor(col).setUv(e.u0, e.v1).setLight(light);
 		c.addVertex(m, bx + e.x1 + sb, by + e.y1, z).setColor(col).setUv(e.u1, e.v1).setLight(light);
@@ -302,15 +306,17 @@ public final class QatGlyph implements TextRenderable.Styled {
 
 	private final class Glow implements TextRenderable.Styled {
 		private final QatGlowAtlas.Entry entry;
+		private final int slot;
 
-		Glow(QatGlowAtlas.Entry entry) {
+		Glow(QatGlowAtlas.Entry entry, int slot) {
 			this.entry = entry;
+			this.slot = slot;
 		}
 
 		@Override
 		public void render(Matrix4fc pose, VertexConsumer consumer, int light, boolean flat) {
 			if (entry.ready) {
-				renderGlow(entry, pose, consumer, light, flat);
+				renderGlow(entry, slot, pose, consumer, light, flat);
 			} else {
 				QatGlowAtlas.advance(entry);
 			}
