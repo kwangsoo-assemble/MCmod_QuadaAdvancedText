@@ -77,6 +77,22 @@ item = <axis>=<name>[ <key>=<value> …]   or   <axis>=<value>
 | `chromatic` | red/cyan ghosts | `dist=0.5 jit=0.3 f=10 base=white` |
 | `liquid` | ripples as if under water | `a=1 f=0.833 k1=40 k2=25` |
 | `noise` | rows and cells slip, brightness flickers | `f=1.25 min=0.85 max=1.15 a=1` |
+| `typewriter` | types out one glyph at a time, pausing at commas and periods | `cps=20 delay=0 pause=1 loop=0` |
+| `scramble` | shows random glyphs that resolve in turn | `mode=reveal cps=20 delay=0 order=ltr rate=20 loop=0 hold=0.25` |
+
+### Reveal — `typewriter` · `scramble`
+
+```
+/tellraw @s {text:"Opening the secret file.",insertion:"qat:effect=typewriter cps=12;effect=scramble"}
+```
+
+- `cps` is glyphs per second · `delay` is the wait before it starts (seconds) · `loop` is the rest after it finishes before it runs again (0 = once)
+- `typewriter` — spaces appear at once; a comma pauses for 4 glyphs, a period for 6 (`pause=0` turns pauses off)
+- `scramble` — `mode=hide` runs it backwards and hides the text · `order` is `ltr` · `rtl` · `random` · `rate` is how many times per second the random glyphs change
+- Together, each typed glyph stays scrambled for `hold` seconds, then resolves
+- Time counts from when that text was first drawn — sending the same text again starts over; closing and reopening chat carries on
+- Every glyph keeps its place from the start — line width, centering and the text display background do not shift
+- ⚠ Chat text that wraps counts each line on its own (the second line starts together with the first)
 
 ### Add and override with a resource pack
 
@@ -272,6 +288,22 @@ qat:<항목>;<항목>;…|<원래 삽입 글>          ← «|원래 삽입 글�
 | `chromatic` | 빨강 · 청록 잔상 | `dist=0.5 jit=0.3 f=10 base=white` |
 | `liquid` | 물속처럼 일렁인다 | `a=1 f=0.833 k1=40 k2=25` |
 | `noise` | 줄 · 칸이 밀리고 밝기가 흔들린다 | `f=1.25 min=0.85 max=1.15 a=1` |
+| `typewriter` | 한 글자씩 쳐 나온다 · 쉼표 · 마침표에서 쉰다 | `cps=20 delay=0 pause=1 loop=0` |
+| `scramble` | 무작위 글자로 보이다 차례로 풀린다 | `mode=reveal cps=20 delay=0 order=ltr rate=20 loop=0 hold=0.25` |
+
+### 나타나기 — `typewriter` · `scramble`
+
+```
+/tellraw @s {text:"비밀 문서를 연다.",insertion:"qat:effect=typewriter cps=12;effect=scramble"}
+```
+
+- `cps` 는 초당 글자 수 · `delay` 는 시작 전 기다림(초) · `loop` 는 다 나온 뒤 쉬었다 다시 하는 초(0 이면 한 번)
+- `typewriter` — 빈칸은 바로 나오고 쉼표는 4글자 · 마침표는 6글자만큼 쉰다(`pause=0` 이면 쉬지 않는다)
+- `scramble` — `mode=hide` 는 거꾸로 감춘다 · `order` 는 `ltr` · `rtl` · `random` · `rate` 는 무작위 글자를 초당 바꾸는 횟수
+- 둘을 함께 쓰면 쳐 나온 글자가 `hold` 초 동안 무작위 글자로 있다가 풀린다
+- 시간은 그 글이 처음 그려진 때부터 센다 — 같은 글을 다시 보내면 처음부터, 채팅창을 열고 닫아도 이어 간다
+- 글자 자리는 처음부터 잡혀 있다 — 줄 폭 · 가운데 맞춤 · 텍스트 디스플레이 배경이 흔들리지 않는다
+- ⚠ 채팅에서 줄바꿈된 글은 줄마다 따로 센다(둘째 줄도 첫 줄과 같이 시작한다)
 
 ### 리소스팩으로 더하고 덮기
 
