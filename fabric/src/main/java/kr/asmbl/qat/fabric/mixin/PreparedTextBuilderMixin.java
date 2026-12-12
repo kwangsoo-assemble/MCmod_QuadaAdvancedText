@@ -4,8 +4,15 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.font.GlyphInfo;
+import kr.asmbl.qat.common.QatCodeEffect;
+import kr.asmbl.qat.common.QatReveal;
 import kr.asmbl.qat.common.QatShadowSpec;
 import kr.asmbl.qat.fabric.QatClock;
+import kr.asmbl.qat.fabric.QatStarts;
+import net.minecraft.client.gui.GlyphSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
+import java.util.IdentityHashMap;
 import kr.asmbl.qat.fabric.QatConfig;
 import kr.asmbl.qat.fabric.QatGlowAtlas;
 import kr.asmbl.qat.fabric.QatGlyph;
@@ -57,6 +64,14 @@ abstract class PreparedTextBuilderMixin {
 	/** 이 글에 넣은 후광 수 — 후광은 글리프 목록 맨 앞에 차례로 모은다 */
 	@Unique
 	private int qat$glowCount;
+
+	/** 타자기 · 난독화 풀기 — 이 빌더(글 하나) 안 효과 글마다 센 차례 · 몫 */
+	@Unique
+	private IdentityHashMap<String, QatStarts.Run> qat$runs;
+
+	/** 무작위 글자 고르기 — 렌더 스레드에서만 · 글자마다 씨앗을 다시 건다 */
+	@Unique
+	private static final SingleThreadedRandomSource QAT_RNG = new SingleThreadedRandomSource(0L);
 
 	@Shadow
 	private void markSize(float left, float top, float right, float bottom) {
@@ -114,11 +129,21 @@ abstract class PreparedTextBuilderMixin {
 	@Inject(method = "accept(ILnet/minecraft/network/chat/Style;Lnet/minecraft/client/gui/font/glyphs/BakedGlyph;)Z",
 		at = @At("HEAD"), cancellable = true)
 	private void qat$accept(int pos, Style style, BakedGlyph glyph, CallbackInfoReturnable<Boolean> cir) {
-		QatResolved r = QatResolved.of(((StyleAccessor) (Object) style).qat$insertion());
+		String insertion = ((StyleAccessor) (Object) style).qat$insertion();
+		QatResolved r = QatResolved.of(insertion);
 		if (r == null) {
 			return;
 		}
+		// 폭 · 그림자 자리는 늘 진짜 글자 것 — 무작위 글자로 바꿔도 줄 폭이 안 흔들린다
 		GlyphInfo info = glyph.info();
+		boolean hidden = false;
+		if (r.typewriter != null || r.scramble != null) {
+			BakedGlyph shown = qat$reveal(insertion, r, pos, style, glyph, info);
+			hidden = shown == null;
+			if (shown != null) {
+				glyph = shown;
+			}
+		}
 		boolean bold = style.isBold();
 		int color = getTextColor(style.getColor());
 		int shadowColor = getShadowColor(style, color);
@@ -131,7 +156,7 @@ abstract class PreparedTextBuilderMixin {
 		boolean outlinePass = QatOutline.active;
 		QatShadowSpec sh = outlinePass ? null : r.shadow;
 		int fxShadow = sh == null ? 0 : qat$shadowAxisColor(sh, style, color);
-		TextRenderable.Styled g = glyph.createGlyph(this.x, this.y, color, shadowColor, style, boldOffset, shadowOffset);
+		TextRenderable.Styled g = hidden ? null : glyph.createGlyph(this.x, this.y, color, shadowColor, style, boldOffset, shadowOffset);
 		if (g != null) {
 			// 순번은 바닐라가 주는 글자 자리(pos) — 테두리 8벌이 같은 순번을 받는다(그린 차례로 세면 벌마다 달라 제각각 움직인다)
 			// 위상 x 는 테두리 벌의 밀림을 뺀 자리
@@ -154,8 +179,8 @@ abstract class PreparedTextBuilderMixin {
 		}
 		markBackground(this.x, this.y, adv);
 
-		// 밑줄 · 취소선 — 글자의 크기(기준선 맞춤) · 자리를 똑같이 건다 · 두께도 크기 배(plan 3-4)
-		if (style.isStrikethrough() || style.isUnderlined()) {
+		// 밑줄 · 취소선 — 글자의 크기(기준선 맞춤) · 자리를 똑같이 건다 · 두께도 크기 배(plan 3-4) · 타자기가 아직 안 친 글자에는 긋지 않는다
+		if (!hidden && (style.isStrikethrough() || style.isUnderlined())) {
 			EffectGlyph fx = ((FontAccessor) this$0).qat$provider().effect();
 			float right = this.x + adv;
 			// 그림자 축이 있으면 바닐라 대각 그림자 대신 축 모양을 선에도 건다(설계 3-4 · 1.21.8 처럼 선만 그림자 없이 뜨지 않게)
@@ -181,6 +206,44 @@ abstract class PreparedTextBuilderMixin {
 		}
 		this.x += adv;
 		cir.setReturnValue(true);
+	}
+
+	/**
+	 * 타자기 · 난독화 풀기 — 이 글자를 무엇으로 그리나. null = 아직 안 친 글자(자리 · 배경만 차지) · 아니면 진짜 글자나 같은 폭 무작위 글자.
+	 * 시작 시각은 insertion 객체마다(QatStarts) · 차례는 이 빌더 안 효과 글에서 센다(글자 자리마다 한 번).
+	 */
+	@Unique
+	private BakedGlyph qat$reveal(String insertion, QatResolved r, int pos, Style style, BakedGlyph glyph, GlyphInfo info) {
+		double now = QatClock.seconds();
+		QatStarts.State st = QatStarts.of(insertion, now);
+		if (this.qat$runs == null) {
+			this.qat$runs = new IdentityHashMap<>();
+		}
+		QatStarts.Run run = this.qat$runs.computeIfAbsent(insertion, k -> new QatStarts.Run());
+		QatCodeEffect.Bound tw = r.typewriter, sc = r.scramble;
+		float[] slot = QatStarts.slot(run, st, pos, this.qat$cp, tw == null || tw.pause);
+		int k = (int) slot[0];
+		double elapsed = now - st.t0;
+		double since = 0;
+		if (tw != null) {
+			since = QatReveal.sinceTyped(elapsed, slot[1], st.units, tw.cps, tw.delay, tw.loop);
+			if (since < 0) {
+				return null;
+			}
+		}
+		if (sc == null || this.qat$cp == ' ') {
+			return glyph;
+		}
+		boolean real = tw != null ? QatReveal.realAfterTyped(since, sc.hold, sc.reveal)
+			: QatReveal.real(elapsed, QatReveal.rank(sc.order, k, st.count), st.count, sc.cps, sc.delay, sc.loop, sc.reveal);
+		if (real) {
+			return glyph;
+		}
+		// 바닐라 §k 와 같은 함수(같은 폭 글자 목록에서 고른다) · 씨앗을 걸음 · 차례로 정해 테두리 8벌 · 그림자가 같은 글자를 고른다
+		QAT_RNG.setSeed(QatReveal.seed(now, sc.rate, k));
+		GlyphSource src = ((FontAccessor) this$0).qat$provider().glyphs(style.getFont());
+		BakedGlyph alt = src.getRandomGlyph(QAT_RNG, Mth.ceil(info.getAdvance(false)));
+		return alt == null ? glyph : alt;
 	}
 
 	/**

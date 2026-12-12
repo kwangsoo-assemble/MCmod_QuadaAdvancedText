@@ -203,6 +203,9 @@ class CommonTest {
 	void codeEffectsMoveBands() {
 		for (QatCodeEffect.Def d : QatCodeEffect.BUILTINS.values()) {
 			QatCodeEffect.Bound b = d.bind(QatSpec.Item.of(d.name()));
+			if (b.reveals()) {
+				continue;   // 타자기 · 난독화 풀기는 띠가 아니라 글자를 숨기거나 바꾼다 — RevealTest
+			}
 			boolean changed = false;
 			for (int k = 0; k < 400 && !changed; k++) {
 				double t = 0.05 + k * 0.137;

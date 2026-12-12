@@ -19,7 +19,7 @@ import java.util.Map;
  * 리소스팩 assets/&lt;ns&gt;/qat_effects/&lt;이름&gt;.json 을 읽는다(F3 + T · 팩 바꾸기 때마다).
  * 이름은 파일 이름 — quada_advanced_text 네임스페이스면 그대로, 아니면 «ns:이름».
  * 수식 효과: {"params": {"a": 1}, "margin": 2, "channels": {"dy": "sin(t) * a"}}
- * 코드 효과: {"code": "glitch", "params": {"mode": "slice", "shift": 3}} — glitch · chromatic · liquid · noise 의 기본값을 바꾼 이름
+ * 코드 효과: {"code": "glitch", "params": {"mode": "slice", "shift": 3}} — glitch · chromatic · liquid · noise · typewriter · scramble 의 기본값을 바꾼 이름
  * 틀린 파일은 그것만 빠지고 경고 한 줄.
  */
 public final class QatEffectLoader implements ResourceManagerReloadListener {
@@ -84,7 +84,7 @@ public final class QatEffectLoader implements ResourceManagerReloadListener {
 		String code = o.get("code").getAsString();
 		QatCodeEffect.Kind kind = QatCodeEffect.Kind.of(code);
 		if (kind == null) {
-			throw new IllegalArgumentException("unknown code effect «" + code + "» (glitch · chromatic · liquid · noise)");
+			throw new IllegalArgumentException("unknown code effect «" + code + "» (glitch · chromatic · liquid · noise · typewriter · scramble)");
 		}
 		// 종류의 기본 이름(glitch …) 값 위에 이 파일 값을 얹는다
 		Map<String, String> params = new LinkedHashMap<>();

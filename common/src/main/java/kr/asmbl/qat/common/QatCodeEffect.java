@@ -15,7 +15,9 @@ import java.util.Map;
 public final class QatCodeEffect {
 
 	public enum Kind {
-		GLITCH, CHROMATIC, LIQUID, NOISE;
+		GLITCH, CHROMATIC, LIQUID, NOISE,
+		/** 타자기 · 난독화 풀기 — 띠를 쓰지 않고 글자를 숨기거나 바꾼다(클라 accept 가 QatReveal 로) */
+		TYPEWRITER, SCRAMBLE;
 
 		public static Kind of(String s) {
 			try {
@@ -59,6 +61,10 @@ public final class QatCodeEffect {
 		m.put("liquid", def("liquid", Kind.LIQUID, "a=1 f=0.833 k1=40 k2=25"));
 		// TV 잡음 — 줄 · 글자마다 밝기 0.85 ~ 1.15 · 초당 1.25걸음
 		m.put("noise", def("noise", Kind.NOISE, "f=1.25 min=0.85 max=1.15 a=1"));
+		// 한 글자씩 — 초당 20글자 · 빈칸은 바로 · 쉼표 3 · 마침표 5 글자분 쉼(brief 2절)
+		m.put("typewriter", def("typewriter", Kind.TYPEWRITER, "cps=20 delay=0 pause=1 loop=0"));
+		// 같은 폭 무작위 글자 → 진짜 글자 · 초당 20글자 풀림 · 무작위 글자는 초당 20번 바뀜 · 타자기와 겹치면 나온 뒤 0.25초에 풀림
+		m.put("scramble", def("scramble", Kind.SCRAMBLE, "mode=reveal cps=20 delay=0 order=ltr rate=20 loop=0 hold=0.25"));
 		BUILTINS = java.util.Collections.unmodifiableMap(m);
 	}
 
@@ -78,6 +84,11 @@ public final class QatCodeEffect {
 		private final boolean tint;
 		private final double f, offset, p, py, shift, jitter, blink, chroma, dist, jit, a, k1, k2, min, max;
 		private final int slices;
+		/** 타자기 · 난독화 풀기 */
+		public final double cps, delay, loop, rate, hold;
+		public final boolean pause, reveal;
+		/** 0 왼쪽부터 · 1 오른쪽부터 · 2 무작위 */
+		public final int order;
 
 		Bound(Kind kind, QatSpec.Item it) {
 			this.kind = kind;
@@ -99,6 +110,20 @@ public final class QatCodeEffect {
 			this.k2 = it.num("k2", 25);
 			this.min = clamp(it.num("min", 0.85), 0, 4);
 			this.max = clamp(it.num("max", 1.15), 0, 4);
+			this.cps = clamp(it.num("cps", 20), 1, 200);
+			this.delay = clamp(it.num("delay", 0), 0, 600);
+			this.loop = clamp(it.num("loop", 0), 0, 600);
+			this.rate = clamp(it.num("rate", 20), 0, 60);
+			this.hold = clamp(it.num("hold", 0.25), 0, 60);
+			this.pause = it.num("pause", 1) != 0;
+			this.reveal = !"hide".equalsIgnoreCase(it.str("mode", "reveal"));
+			String o = it.str("order", "ltr");
+			this.order = "rtl".equalsIgnoreCase(o) ? 1 : "random".equalsIgnoreCase(o) ? 2 : 0;
+		}
+
+		/** 글자를 숨기거나 바꾸는 효과(타자기 · 난독화 풀기) — 띠 그리기에 넣지 않는다 */
+		public boolean reveals() {
+			return kind == Kind.TYPEWRITER || kind == Kind.SCRAMBLE;
 		}
 
 		/** 효과가 글자 칸 밖으로 나가는 최대 도트(배경 · 잘림 범위) */
@@ -108,6 +133,7 @@ public final class QatCodeEffect {
 				case CHROMATIC -> dist + jit;
 				case LIQUID -> Math.abs(a);
 				case NOISE -> Math.abs(a) * 0.25;
+				case TYPEWRITER, SCRAMBLE -> 0;
 			};
 		}
 
@@ -193,6 +219,8 @@ public final class QatCodeEffect {
 						}
 					}
 					bands.active = true;
+				}
+				case TYPEWRITER, SCRAMBLE -> {
 				}
 			}
 		}

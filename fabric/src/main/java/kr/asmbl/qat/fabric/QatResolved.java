@@ -38,8 +38,11 @@ public final class QatResolved {
 	public final float scale, offset;
 	/** 효과가 글자 칸 밖으로 나가는 최대 도트 */
 	public final float margin;
+	/** 타자기 · 난독화 풀기 — null 이면 없음(띠 효과 목록에는 넣지 않는다) */
+	public final QatCodeEffect.Bound typewriter, scramble;
 
-	private QatResolved(QatSpec spec, QatEffectDef.Bound[] effects, QatCodeEffect.Bound[] codes, QatShadowSpec shadow, QatDye dye, float margin) {
+	private QatResolved(QatSpec spec, QatEffectDef.Bound[] effects, QatCodeEffect.Bound[] codes, QatShadowSpec shadow, QatDye dye, float margin,
+						QatCodeEffect.Bound typewriter, QatCodeEffect.Bound scramble) {
 		this.spec = spec;
 		this.effects = effects;
 		this.codes = codes;
@@ -48,6 +51,8 @@ public final class QatResolved {
 		this.scale = Math.max(0.25f, Math.min(8f, spec.scaleOr1()));
 		this.offset = Math.max(-256f, Math.min(256f, spec.offsetOr0()));
 		this.margin = margin;
+		this.typewriter = typewriter;
+		this.scramble = scramble;
 	}
 
 	/** 효과 정보가 없는 insertion 이면 null — 바닐라로 그린다 */
@@ -72,6 +77,7 @@ public final class QatResolved {
 		QatSpec spec = QatSpecCodec.parse(insertion);
 		List<QatEffectDef.Bound> list = new ArrayList<>();
 		List<QatCodeEffect.Bound> codes = new ArrayList<>();
+		QatCodeEffect.Bound typewriter = null, scramble = null;
 		float margin = 0;
 		// 색만 — 움직임(수식 효과 · 띠 효과)을 뺀다
 		boolean motion = QatConfig.mode != QatConfig.Mode.COLOR_ONLY;
@@ -86,6 +92,14 @@ public final class QatResolved {
 				}
 			} else if (QatEffects.code(it.name()) != null) {
 				QatCodeEffect.Bound cb = QatEffects.code(it.name()).bind(it);
+				if (cb.kind == QatCodeEffect.Kind.TYPEWRITER) {
+					typewriter = cb;
+					continue;
+				}
+				if (cb.kind == QatCodeEffect.Kind.SCRAMBLE) {
+					scramble = cb;
+					continue;
+				}
 				codes.add(cb);
 				margin = Math.max(margin, cb.margin());
 				continue;
@@ -113,7 +127,8 @@ public final class QatResolved {
 		if (spec.dye != null && dye == null) {
 			warn("dye=" + spec.dye.name(), "unknown dye");
 		}
-		return new QatResolved(spec, list.toArray(new QatEffectDef.Bound[0]), codes.toArray(new QatCodeEffect.Bound[0]), shadow, dye, margin);
+		return new QatResolved(spec, list.toArray(new QatEffectDef.Bound[0]), codes.toArray(new QatCodeEffect.Bound[0]), shadow, dye, margin,
+			typewriter, scramble);
 	}
 
 	private static void warn(String key, String msg) {
