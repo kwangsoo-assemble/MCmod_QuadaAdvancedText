@@ -17,6 +17,7 @@ import kr.asmbl.qat.fabric.QatConfig;
 import kr.asmbl.qat.fabric.QatGlowAtlas;
 import kr.asmbl.qat.fabric.QatGlyph;
 import kr.asmbl.qat.fabric.QatOutline;
+import kr.asmbl.qat.fabric.QatPerf;
 import kr.asmbl.qat.fabric.QatResolved;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.EmptyArea;
@@ -146,10 +147,22 @@ abstract class PreparedTextBuilderMixin {
 	@Inject(method = "accept(ILnet/minecraft/network/chat/Style;Lnet/minecraft/client/gui/font/glyphs/BakedGlyph;)Z",
 		at = @At("HEAD"), cancellable = true)
 	private void qat$accept(int pos, Style style, BakedGlyph glyph, CallbackInfoReturnable<Boolean> cir) {
+		if (!QatPerf.active) {
+			qat$place(pos, style, glyph, cir);
+			return;
+		}
+		long t0 = QatPerf.start();
+		boolean placed = qat$place(pos, style, glyph, cir);
+		QatPerf.accept(t0, placed);
+	}
+
+	/** 효과 글이면 대신 놓고 true · 아니면 아무것도 안 하고 false(바닐라가 놓는다) */
+	@Unique
+	private boolean qat$place(int pos, Style style, BakedGlyph glyph, CallbackInfoReturnable<Boolean> cir) {
 		String insertion = ((StyleAccessor) (Object) style).qat$insertion();
 		QatResolved r = QatResolved.of(insertion);
 		if (r == null) {
-			return;
+			return false;
 		}
 		// 폭 · 그림자 자리는 늘 진짜 글자 것 — 무작위 글자로 바꿔도 줄 폭이 안 흔들린다
 		GlyphInfo info = glyph.info();
@@ -223,6 +236,7 @@ abstract class PreparedTextBuilderMixin {
 		}
 		this.x += adv;
 		cir.setReturnValue(true);
+		return true;
 	}
 
 	/**

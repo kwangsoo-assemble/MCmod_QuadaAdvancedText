@@ -132,6 +132,16 @@ public final class QatGlyph implements TextRenderable.Styled {
 
 	@Override
 	public void render(Matrix4fc pose, VertexConsumer consumer, int light, boolean flat) {
+		if (!QatPerf.active) {
+			draw(pose, consumer, light, flat);
+			return;
+		}
+		long t0 = QatPerf.start();
+		draw(pose, consumer, light, flat);
+		QatPerf.draw(t0);
+	}
+
+	private void draw(Matrix4fc pose, VertexConsumer consumer, int light, boolean flat) {
 		QatTransform tr = TR;
 		double t = QatClock.seconds();
 		r.apply(t, index, px, cp, tr);
@@ -362,11 +372,13 @@ public final class QatGlyph implements TextRenderable.Styled {
 
 		@Override
 		public void render(Matrix4fc pose, VertexConsumer consumer, int light, boolean flat) {
+			long t0 = QatPerf.start();
 			if (entry.ready) {
 				renderGlow(entry, slot, pose, consumer, light, flat);
 			} else {
 				QatGlowAtlas.advance(entry);
 			}
+			QatPerf.glowDraw(t0);
 		}
 
 		// 아직 안 구워졌으면 본문 것을 빌려 준다(아무것도 안 그린다)

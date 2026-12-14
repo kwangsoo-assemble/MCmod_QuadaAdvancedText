@@ -18,6 +18,17 @@ dependencies {
 
 	// Mod Menu 는 있을 때만 — 설정 화면 진입 하나에만 닿는다
 	compileOnly files(".libs/${rootProject.modmenu_jar}")
+
+	// /qat perf 클라 명령 — Fabric API 가 있을 때만 등록(QuadaAdvancedText)
+	compileOnly fabricApi.module("fabric-command-api-v2", rootProject.fabric_api_version)
+
+	// QatPerf 시험(게임 없이 — Minecraft 클래스를 건드리지 않는 칸만)
+	testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+	useJUnitPlatform()
 }
 
 processResources {

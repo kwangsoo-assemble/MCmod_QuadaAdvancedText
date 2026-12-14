@@ -109,6 +109,13 @@ public final class QatGlowAtlas {
 	 * @return 글리프가 후광을 낼 수 없으면 null
 	 */
 	public static Entry request(BakedSheetGlyphAccessor g, GpuTextureView fontView, float r, float soft) {
+		long t0 = QatPerf.start();
+		Entry e = find(g, fontView, r, soft);
+		QatPerf.glowPrep(t0, true);
+		return e;
+	}
+
+	private static Entry find(BakedSheetGlyphAccessor g, GpuTextureView fontView, float r, float soft) {
 		if (resetPending) {
 			reset();
 		}
@@ -134,12 +141,18 @@ public final class QatGlowAtlas {
 			e.glyph = g;
 			ENTRIES.put(key, e);
 		}
-		advance(e);
+		step(e);
 		return e;
 	}
 
 	/** 아직 안 구워진 후광을 한 걸음 나아가게 한다 — 아틀라스 읽기를 내거나 · 읽기가 끝났으면 굽는다 */
 	public static void advance(Entry e) {
+		long t0 = QatPerf.start();
+		step(e);
+		QatPerf.glowPrep(t0, false);
+	}
+
+	private static void step(Entry e) {
 		if (e.ready || e.failed || resetPending) {
 			return;
 		}
@@ -152,6 +165,7 @@ public final class QatGlowAtlas {
 		if (s.version < e.needVersion) {
 			if (!s.pending) {
 				readBack(tex, s);
+				QatPerf.glowReadback();
 			}
 			return;
 		}
@@ -305,6 +319,7 @@ public final class QatGlowAtlas {
 			e.renderTypes = page.renderTypes;
 			e.view = page.view;
 			e.ready = true;
+			QatPerf.glowBaked();
 		} finally {
 			MemoryUtil.memFree(out);
 		}

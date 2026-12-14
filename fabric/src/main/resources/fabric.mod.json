@@ -33,6 +33,7 @@
 	},
 	"suggests": {
 		"iris": "*",
-		"modmenu": "*"
+		"modmenu": "*",
+		"fabric-api": "*"
 	}
 }

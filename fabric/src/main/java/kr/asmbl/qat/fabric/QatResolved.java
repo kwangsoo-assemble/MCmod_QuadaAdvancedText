@@ -62,11 +62,13 @@ public final class QatResolved {
 		}
 		int gen = QatEffects.generation() * 31 + QatConfig.generation();
 		if (gen != cacheGeneration || CACHE.size() > 2048) {
+			QatPerf.cacheClear(CACHE.size(), gen == cacheGeneration);
 			CACHE.clear();
 			cacheGeneration = gen;
 		}
 		QatResolved r = CACHE.get(insertion);
 		if (r == null) {
+			QatPerf.cacheMiss();
 			r = resolve(insertion);
 			CACHE.put(insertion, r);
 		}
