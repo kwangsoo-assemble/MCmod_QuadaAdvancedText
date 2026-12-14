@@ -16,7 +16,7 @@ Minecraft 26.4 의 글 효과 — 클라 Fabric 모드(mod id `quada_advanced_te
 
 ## 규칙
 
-- **`qat:` 가 아닌 글은 바닐라 그대로** — 믹스인은 명세가 없으면 아무것도 안 한다
+- **`qat:` 가 아닌 글은 바닐라 그대로** — 믹스인은 명세가 없으면 아무것도 안 한다 · 예외는 설정으로 끌 수 있는 «바닐라 고침» 둘: `signGlowFix`(표지판 테두리) · `spriteShadowOff`(글 스프라이트 그림자 기본 없음)
 - **폭은 한 함수** — `QatResolved.advance` 를 `accept` 의 다음 글자 자리와 `StringSplitter` 폭이 같이 쓴다 · 어긋나면 가운데 맞춤 · 배경 · 줄바꿈이 틀어진다
 - **시간은 `QatClock`(double 초)** — float 로 곱하지 않는다(오래 켜 두면 계단진다)
 - **렌더 스레드 공유 버퍼**(`QatGlyph.TR` · `Bound` 의 변수 칸)는 렌더 스레드에서만 쓴다

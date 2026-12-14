@@ -24,6 +24,7 @@ import net.minecraft.client.gui.font.TextRenderable;
 import net.minecraft.client.gui.font.glyphs.BakedGlyph;
 import net.minecraft.client.gui.font.glyphs.BakedSheetGlyph;
 import net.minecraft.client.gui.font.glyphs.EffectGlyph;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import org.spongepowered.asm.mixin.Final;
@@ -106,6 +107,22 @@ abstract class PreparedTextBuilderMixin {
 	@Shadow
 	private int getShadowColor(Style style, int textColor) {
 		throw new AssertionError();
+	}
+
+	/** 글 안 스프라이트(아틀라스 그림 · 플레이어 머리)는 그림자를 정하지 않았으면 그리지 않는다 — QAT 길도 이 함수를 부른다 */
+	@Inject(method = "getShadowColor", at = @At("HEAD"), cancellable = true)
+	private void qat$spriteShadow(Style style, int textColor, CallbackInfoReturnable<Integer> cir) {
+		if (!QatConfig.spriteShadowOffOn() || style.getShadowColor() != null) {
+			return;
+		}
+		FontDescription font = style.getFont();
+		if (!(font instanceof FontDescription.AtlasSprite) && !(font instanceof FontDescription.PlayerSprite)) {
+			return;
+		}
+		QatResolved r = QatResolved.of(((StyleAccessor) (Object) style).qat$insertion());
+		if (r == null || !r.spec.shadowGiven()) {
+			cir.setReturnValue(0);
+		}
 	}
 
 	@Inject(method = "accept(ILnet/minecraft/network/chat/Style;I)Z", at = @At("HEAD"))

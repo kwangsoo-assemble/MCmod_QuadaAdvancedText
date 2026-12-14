@@ -48,6 +48,11 @@ public final class QatSpec {
 		return !effects.isEmpty() || shadow != null || dye != null || !Float.isNaN(scale) || !Float.isNaN(offset);
 	}
 
+	/** shadow_type 을 적었나 — 이름이 무엇이든(vanilla · none 포함). 스프라이트 그림자 기본 «없음» 을 풀어 주는 표지 */
+	public boolean shadowGiven() {
+		return shadow != null;
+	}
+
 	/** 폭을 바꾸는가 — scale 하나만 폭을 바꾼다(effect 의 sx · sy 는 보이는 것만) */
 	public boolean changesWidth() {
 		return !Float.isNaN(scale) && scale != 1f;

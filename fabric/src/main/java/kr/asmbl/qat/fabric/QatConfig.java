@@ -39,6 +39,8 @@ public final class QatConfig {
 	public static volatile int glowMaxRadius = GLOW_RADIUS_MAX;
 	/** 빛나는 표지판 한글 테두리 틈 고침(M86) */
 	public static volatile boolean signGlowFix = true;
+	/** 글 안 스프라이트(object 컴포넌트)는 shadow_color · shadow_type 을 안 정하면 그림자 없음 */
+	public static volatile boolean spriteShadowOff = true;
 	/** 모르는 효과 · 그림자 · 염색 이름을 로그에 한 번씩 */
 	public static volatile boolean logUnknown = true;
 
@@ -53,6 +55,10 @@ public final class QatConfig {
 
 	public static boolean signGlowFixOn() {
 		return signGlowFix && mode != Mode.OFF;
+	}
+
+	public static boolean spriteShadowOffOn() {
+		return spriteShadowOff && mode != Mode.OFF;
 	}
 
 	private static Path path() {
@@ -81,6 +87,9 @@ public final class QatConfig {
 			if (o.has("signGlowFix")) {
 				signGlowFix = o.get("signGlowFix").getAsBoolean();
 			}
+			if (o.has("spriteShadowOff")) {
+				spriteShadowOff = o.get("spriteShadowOff").getAsBoolean();
+			}
 			if (o.has("logUnknown")) {
 				logUnknown = o.get("logUnknown").getAsBoolean();
 			}
@@ -101,6 +110,7 @@ public final class QatConfig {
 		o.addProperty("mode", mode.key());
 		o.addProperty("glowMaxRadius", glowMaxRadius);
 		o.addProperty("signGlowFix", signGlowFix);
+		o.addProperty("spriteShadowOff", spriteShadowOff);
 		o.addProperty("logUnknown", logUnknown);
 		try {
 			Files.createDirectories(path().getParent());

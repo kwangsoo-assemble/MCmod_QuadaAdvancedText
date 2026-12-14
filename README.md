@@ -140,6 +140,7 @@ A name without a namespace is read as `quada_advanced_text` (other namespaces: `
 - An outline turns the vanilla diagonal shadow off (so it does not show through as a thin-line copy)
 - Shadow color: `c` → vanilla `shadow_color` → vanilla default (a quarter of the text color)
 - The vanilla glowing sign outline is also fixed to one glyph dot — no more gaps around Korean text (setting `signGlowFix`)
+- Sprites in text (`object` components — atlas sprites and player heads) have **no shadow by default** — if that component or a parent sets vanilla `shadow_color` or a `shadow_type` (`vanilla` included), it is drawn as set (setting `spriteShadowOff`)
 
 ## Dyes `dye`
 
@@ -162,6 +163,7 @@ Shadows, outlines and underlines follow the dye (a shadow given `c` keeps it).
 | `mode` | `all` (default) · `color_only` · `off` | `color_only` = motion off (color and scale stay) · `off` = same as vanilla |
 | `glowMaxRadius` | 0 – 6 (default 6) | upper limit of the glow radius |
 | `signGlowFix` | `true` | fix the glowing sign outline dot size |
+| `spriteShadowOff` | `true` | text sprites get no shadow unless one is set |
 | `logUnknown` | `true` | log unknown axes, names and keys once |
 
 ## Server plugin (Paper)
@@ -351,6 +353,7 @@ F3 + T 로 리소스를 다시 불러오면 바로 먹는다.
 - 테두리를 쓰면 바닐라 대각 그림자는 끈다(테두리 위에 겹쳐 얇은 선 글자로 보이지 않게)
 - 그림자 색: `c` → 바닐라 `shadow_color` → 바닐라 기본(본문 색 ¼)
 - 바닐라 빛나는 표지판 테두리도 도트 1칸으로 고친다 — 한글 테두리 틈이 사라진다(설정 `signGlowFix`)
+- 글 안 스프라이트(`object` 컴포넌트 — 아틀라스 그림 · 플레이어 머리)는 **그림자 없음이 기본**이다 — 그 컴포넌트나 위 컴포넌트가 바닐라 `shadow_color` 나 `shadow_type`(`vanilla` 포함)을 정하면 그대로 그린다(설정 `spriteShadowOff`)
 
 ## 염색 `dye`
 
@@ -373,6 +376,7 @@ F3 + T 로 리소스를 다시 불러오면 바로 먹는다.
 | `mode` | `all`(기본) · `color_only` · `off` | `color_only` = 움직임만 끔(색 · 크기는 남음) · `off` = 바닐라와 같다 |
 | `glowMaxRadius` | 0 ~ 6(기본 6) | 후광 반경 상한 |
 | `signGlowFix` | `true` | 빛나는 표지판 테두리 도트 고침 |
+| `spriteShadowOff` | `true` | 글 스프라이트는 그림자를 정하지 않으면 그림자 없음 |
 | `logUnknown` | `true` | 모르는 축 · 이름 · 키를 로그에 한 번 |
 
 ## 서버 플러그인(Paper)

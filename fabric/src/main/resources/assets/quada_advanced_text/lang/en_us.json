@@ -6,5 +6,6 @@
 	"qat.config.mode.off": "Off (vanilla)",
 	"qat.config.glowMaxRadius": "Max glow radius",
 	"qat.config.signGlowFix": "Glowing sign outline fix",
+	"qat.config.spriteShadowOff": "No shadow on text sprites by default",
 	"qat.config.logUnknown": "Log unknown names"
 }

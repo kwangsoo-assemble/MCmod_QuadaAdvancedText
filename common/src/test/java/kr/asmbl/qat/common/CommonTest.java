@@ -12,6 +12,15 @@ class CommonTest {
 	// ── 명세 ──
 
 	@Test
+	void shadowGiven() {
+		assertTrue(QatSpecCodec.parse("qat:shadow_type=vanilla").shadowGiven());
+		assertTrue(QatSpecCodec.parse("qat:shadow_type=none").shadowGiven());
+		assertTrue(QatSpecCodec.parse("qat:effect=wave;shadow_type=outline c=#000000").shadowGiven());
+		assertFalse(QatSpecCodec.parse("qat:effect=wave").shadowGiven());
+		assertFalse(QatSpecCodec.parse("qat:dye=rainbow").shadowGiven());
+	}
+
+	@Test
 	void notQat() {
 		assertNull(QatSpecCodec.parse("hello"));
 		assertNull(QatSpecCodec.parse(null));

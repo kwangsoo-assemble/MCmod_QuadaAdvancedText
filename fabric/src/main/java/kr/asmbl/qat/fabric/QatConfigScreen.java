@@ -48,6 +48,12 @@ public final class QatConfigScreen extends Screen {
 				QatConfig.changed();
 			}));
 		y += 24;
+		addRenderableWidget(CycleButton.onOffBuilder(QatConfig.spriteShadowOff)
+			.create(x, y, w, 20, Component.translatable("qat.config.spriteShadowOff"), (b, v) -> {
+				QatConfig.spriteShadowOff = v;
+				QatConfig.changed();
+			}));
+		y += 24;
 		addRenderableWidget(CycleButton.onOffBuilder(QatConfig.logUnknown)
 			.create(x, y, w, 20, Component.translatable("qat.config.logUnknown"), (b, v) -> {
 				QatConfig.logUnknown = v;
