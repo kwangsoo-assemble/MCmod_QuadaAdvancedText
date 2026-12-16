@@ -31,9 +31,12 @@ public final class QatBuiltins {
 		// 같은 위상으로 세로축 한 바퀴 뒤집기
 		m.put("flip", src("w=0.4 f=15 space=1", 1,
 			"sx", "cos(tau * min(mod(x * w - t * f, 5 * space * tau) / tau, 1))"));
-		// 위쪽이 좌우로 기운다
-		m.put("skew", src("a=1 f=1.33", 2,
-			"shear", "sin(tau * t * f) * a"));
+		// 위쪽이 좌우로 기운다 · 축 높이 y 에서 세로 크기가 smin ~ smax 를 오간다(기본은 안 바뀜)
+		// 1.21.8 Skewing 꼴: f=0.667 y=8 smin=0.556 smax=1.25 sf=1.33 — 1/sy 가 코사인으로 오가는 것도 그 셰이더 셈 그대로
+		m.put("skew", src("a=1 f=1.33 y=4 smin=1 smax=1 sf=1.33", 4,
+			"shear", "sin(tau * t * f) * a",
+			"sy", "1 / mix(1 / max(smin, 0.05), 1 / max(smax, 0.05), 0.5 - 0.5 * cos(tau * t * sf))",
+			"pivot_y", "y"));
 		// 1 ~ 1.43배로 커졌다 작아진다 · 아래쪽 축
 		m.put("grow", src("f=10.67", 4,
 			"sx", "1 / (0.85 + 0.15 * sin(t * f))",

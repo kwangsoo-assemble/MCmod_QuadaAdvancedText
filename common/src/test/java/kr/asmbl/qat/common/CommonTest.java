@@ -161,6 +161,26 @@ class CommonTest {
 	}
 
 	@Test
+	void skewPivotAndHeight() {
+		QatEffectDef d = QatBuiltins.compileAll((n, m) -> fail(n + ": " + m)).get("skew");
+		QatTransform base = new QatTransform();
+		d.bind(QatSpecCodec.parse("qat:effect=skew").effects.get(0)).apply(0.3, 0, 0, 'A', 0, base);
+		assertEquals(1f, base.sy, 1e-6);
+		assertEquals(4f, base.pivotY, 1e-6);
+		assertEquals((float) Math.sin(Math.PI * 2 * 0.3 * 1.33), base.shear, 1e-5);
+		// 1.21.8 꼴 — 세로 크기 0.556(t=0) · 0.769(¼주기) · 1.25(½주기) · 축은 아래끝 8
+		QatEffectDef.Bound old = d.bind(QatSpecCodec.parse("qat:effect=skew f=0.667 y=8 smin=0.556 smax=1.25 sf=1.33").effects.get(0));
+		double[] at = {0, 0.25 / 1.33, 0.5 / 1.33};
+		double[] want = {0.556, 0.769, 1.25};
+		for (int k = 0; k < at.length; k++) {
+			QatTransform tr = new QatTransform();
+			old.apply(at[k], 0, 0, 'A', 0, tr);
+			assertEquals(want[k], tr.sy, 0.01);
+			assertEquals(8f, tr.pivotY, 1e-6);
+		}
+	}
+
+	@Test
 	void inlineExpr() throws Exception {
 		QatSpec s = QatSpecCodec.parse("qat:effect=expr dy='a * 2' a=4 margin=8");
 		QatEffectDef d = QatEffectDef.inline(s.effects.get(0));

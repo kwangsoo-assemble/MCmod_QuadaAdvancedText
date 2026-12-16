@@ -53,7 +53,7 @@ item = <axis>=<name>[ <key>=<value> …]   or   <axis>=<value>
 | `wave` | up-and-down wave | `a=1 w=0.1 f=6.25` |
 | `iterate` | glyphs rise one after another | `a=1 w=0.4 f=15 space=1` |
 | `flip` | glyphs flip one after another | `w=0.4 f=15 space=1` |
-| `skew` | lean left and right | `a=1 f=1.33` |
+| `skew` | lean left and right, optional vertical stretch around height `y` (`f=0.667 y=8 smin=0.556 smax=1.25 sf=1.33` looks like 1.21.8 Skewing) | `a=1 f=1.33 y=4 smin=1 smax=1 sf=1.33` |
 | `grow` | grow and shrink | `f=10.67` |
 | `shake` | jitter | `a=1 f=26.7` |
 | `fade` | fade out and back | `p=2 min=0` |
@@ -266,7 +266,7 @@ qat:<항목>;<항목>;…|<원래 삽입 글>          ← «|원래 삽입 글�
 | `wave` | 위아래 물결 | `a=1 w=0.1 f=6.25` |
 | `iterate` | 차례로 떠오르기 | `a=1 w=0.4 f=15 space=1` |
 | `flip` | 차례로 뒤집기 | `w=0.4 f=15 space=1` |
-| `skew` | 좌우 기울이기 | `a=1 f=1.33` |
+| `skew` | 좌우 기울이기, 축 높이 `y` 에서 세로로 늘었다 줄었다(`f=0.667 y=8 smin=0.556 smax=1.25 sf=1.33` 이면 1.21.8 Skewing 꼴) | `a=1 f=1.33 y=4 smin=1 smax=1 sf=1.33` |
 | `grow` | 커졌다 작아지기 | `f=10.67` |
 | `shake` | 떨림 | `a=1 f=26.7` |
 | `fade` | 흐려졌다 돌아오기 | `p=2 min=0` |
