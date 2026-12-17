@@ -1,6 +1,6 @@
 # MCmod_QuadaAdvancedText
 
-> Text effects for Minecraft **26.4** — animated text (wave, shake, glitch …), a scale that changes the real text width, outlines, glow and gradients, from one Fabric client mod and one Paper plugin.
+> Text effects for Minecraft **26.4.1** — animated text (wave, shake, glitch …), a scale that changes the real text width, outlines, glow and gradients, from one Fabric client mod and one Paper plugin.
 
 > This mod was written with an AI coding tool (Claude Code) and is checked by the maintainer in real use.
 
@@ -9,8 +9,8 @@
 | Item | Value |
 |---|---|
 | Version | `0.1.0` |
-| Client mod | Minecraft 26.4 · Fabric · **client only** · Fabric Loader 0.20.1+ · Java 25 (no Fabric API needed) |
-| Server plugin | Paper 26.4 · no dependencies — **optional** (`/tellraw` works right away) |
+| Client mod | Minecraft 26.4.1 · Fabric · **client only** · Fabric Loader 0.20.1+ · Java 25 (no Fabric API needed) |
+| Server plugin | Paper 26.4.1 · no dependencies — **optional** (`/tellraw` works right away) |
 | Works with | Iris (effects stay visible with shaders on) · Mod Menu (settings screen) |
 | Settings | `config/quada_advanced_text.json` · Mod Menu → QuadaAdvancedText |
 
@@ -213,7 +213,7 @@ MPL-2.0 (`LICENSE`).
 
 # 한국어
 
-> Minecraft **26.4** 글 효과 — 움직이는 글(물결 · 흔들기 · 글리치 …) · 진짜 폭이 바뀌는 크기 · 테두리 · 후광 · 그라데이션을 Fabric 클라 모드 하나와 Paper 플러그인 하나로 준다.
+> Minecraft **26.4.1** 글 효과 — 움직이는 글(물결 · 흔들기 · 글리치 …) · 진짜 폭이 바뀌는 크기 · 테두리 · 후광 · 그라데이션을 Fabric 클라 모드 하나와 Paper 플러그인 하나로 준다.
 
 > 이 모드는 AI 코딩 도구(Claude Code)로 작성했고 유지보수자가 실제 사용으로 확인한다.
 
@@ -222,8 +222,8 @@ MPL-2.0 (`LICENSE`).
 | 항목 | 값 |
 |---|---|
 | 버전 | `0.1.0` |
-| 클라 모드 | Minecraft 26.4 · Fabric · **클라이언트 전용** · Fabric Loader 0.20.1+ · Java 25(Fabric API 필요 없음) |
-| 서버 플러그인 | Paper 26.4 · 의존 없음 — **없어도 된다**(`/tellraw` 로 바로 쓸 수 있다) |
+| 클라 모드 | Minecraft 26.4.1 · Fabric · **클라이언트 전용** · Fabric Loader 0.20.1+ · Java 25(Fabric API 필요 없음) |
+| 서버 플러그인 | Paper 26.4.1 · 의존 없음 — **없어도 된다**(`/tellraw` 로 바로 쓸 수 있다) |
 | 함께 쓰면 | Iris(셰이더를 켜도 효과가 보인다) · Mod Menu(설정 화면) |
 | 설정 | `config/quada_advanced_text.json` · Mod Menu → QuadaAdvancedText |
 
