@@ -67,7 +67,6 @@ public final class QatGlyph implements TextRenderable.Styled {
 	private static final int MAX_COLS = QatBands.MAX_COLS;
 	/** 노이즈 격자 한 칸(도트) */
 	private static final float NOISE_CELL = 0.5f;
-	private static final float ATLAS = 256f;
 	/**
 	 * 테두리 8방향 — 대각도 (±1, ±1) 그대로(바닐라 빛나는 표지판과 같다).
 	 * 대각을 거리 1 로 줄이면 모서리가 깎여 부드러운 외곽선이 되어 마인크래프트 도트 느낌이 사라진다.

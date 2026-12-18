@@ -1,5 +1,7 @@
 package kr.asmbl.qat.fabric;
 
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import kr.asmbl.qat.fabric.mixin.BakedSheetGlyphAccessor;
 import net.minecraft.client.gui.font.glyphs.BakedGlyph;
 import net.minecraft.client.gui.font.glyphs.BakedSheetGlyph;
@@ -12,8 +14,8 @@ import net.minecraft.client.gui.font.glyphs.BakedSheetGlyph;
  */
 public final class QatOutline {
 
-	/** 글꼴 아틀라스 한 장의 크기(FontTexture.SIZE) */
-	private static final float ATLAS = 256f;
+	/** 아틀라스 크기를 못 읽을 때 — 바닐라 FontTexture 한 장(256) */
+	private static final float FALLBACK_ATLAS = 256f;
 
 	public static boolean active;
 	public static float offX;
@@ -45,7 +47,26 @@ public final class QatOutline {
 
 	/** 시트 글리프 텍셀 1칸의 화면 크기(도트) — 못 재면 0 */
 	public static float dotSize(BakedSheetGlyphAccessor g) {
-		float texels = Math.round((g.qat$v1() - g.qat$v0()) * ATLAS);
-		return texels < 1f ? 0f : (g.qat$down() - g.qat$up()) / texels;
+		return dotSize(g.qat$v0(), g.qat$v1(), g.qat$up(), g.qat$down(), atlasHeight(g));
+	}
+
+	/** 글자 칸 화면 높이 ÷ 텍셀 수 — 텍셀 수는 UV 높이 × 아틀라스 높이 */
+	static float dotSize(float v0, float v1, float up, float down, float atlasHeight) {
+		float texels = Math.round((v1 - v0) * atlasHeight);
+		return texels < 1f ? 0f : (down - up) / texels;
+	}
+
+	// ⚠ 아틀라스 크기를 박지 않는다 — ImmediatelyFast 가 키운다(font_atlas_size)
+	private static float atlasHeight(BakedSheetGlyphAccessor g) {
+		GpuTextureView view = g.qat$textureView();
+		GpuTexture tex = view == null ? null : view.texture();
+		int h = tex == null ? 0 : tex.getHeight(0);
+		return h > 0 ? h : FALLBACK_ATLAS;
 	}
 }
+
+// ════ 설명 ════
+// [아틀라스 높이] 왜: 바닐라 FontTexture 는 256 × 256 이지만 ImmediatelyFast 의 font_atlas_resizing 이
+//   그 상수를 @ModifyConstant 로 font_atlas_size(이 팀 설정 1024)로 바꾼다. 256 으로 박아 두면 텍셀 수가 ¼ 로
+//   세어져 도트가 1 보다 커지고, «작은 쪽을 쓴다» 에서 바닐라 1.0 으로 물러나 굵게 한글이 두 겹으로 벌어졌다
+//   (2026-12-18 · 하네스 design/QAT_굵게_도트_아틀라스). 후광(QatGlowAtlas)도 같은 까닭으로 실제 크기를 읽는다.

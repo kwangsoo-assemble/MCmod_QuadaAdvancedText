@@ -43,7 +43,6 @@ public final class QatGlowAtlas {
 	private static final int BUILD_BUDGET = 24;
 	/** 글자 바로 곁의 알파 */
 	private static final float CORE = 0.9f;
-	private static final float FONT_ATLAS = 256f;
 
 	private static final Map<GpuTexture, Snapshot> SNAPSHOTS = new IdentityHashMap<>();
 	private static final Map<Key, Entry> ENTRIES = new HashMap<>();

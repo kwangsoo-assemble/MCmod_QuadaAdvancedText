@@ -1,5 +1,6 @@
 package kr.asmbl.qat.fabric.mixin;
 
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.gui.font.glyphs.BakedSheetGlyph;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -31,4 +32,8 @@ public interface BakedSheetGlyphAccessor {
 
 	@Accessor("down")
 	float qat$down();
+
+	/** 글자가 든 글꼴 아틀라스 — 도트 셈이 실제 크기를 읽는다 */
+	@Accessor("textureView")
+	GpuTextureView qat$textureView();
 }
