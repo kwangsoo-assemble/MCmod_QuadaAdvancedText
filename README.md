@@ -8,7 +8,7 @@
 
 | Item | Value |
 |---|---|
-| Version | `0.1.0` |
+| Version | `0.1.4` |
 | Client mod | Minecraft 26.4.1 · Fabric · **client only** · Fabric Loader 0.20.1+ · Java 25 (no Fabric API needed) |
 | Server plugin | Paper 26.4.1 · no dependencies — **optional** (`/tellraw` works right away) |
 | Works with | Iris (effects stay visible with shaders on) · Mod Menu (settings screen) |
@@ -221,7 +221,7 @@ MPL-2.0 (`LICENSE`).
 
 | 항목 | 값 |
 |---|---|
-| 버전 | `0.1.0` |
+| 버전 | `0.1.4` |
 | 클라 모드 | Minecraft 26.4.1 · Fabric · **클라이언트 전용** · Fabric Loader 0.20.1+ · Java 25(Fabric API 필요 없음) |
 | 서버 플러그인 | Paper 26.4.1 · 의존 없음 — **없어도 된다**(`/tellraw` 로 바로 쓸 수 있다) |
 | 함께 쓰면 | Iris(셰이더를 켜도 효과가 보인다) · Mod Menu(설정 화면) |

@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 
 import java.nio.file.Path;
 
@@ -57,7 +58,13 @@ final class QatPerfCommand {
 		if (conn == null) {
 			return 0;
 		}
-		conn.sendCommand("qat " + StringArgumentType.getString(c, "server"));
+		// ⚠ sendCommand 를 쓰지 않는다 — Fabric 명령 API 가 그 안에서 클라 명령을 먼저 돌려 이 함수로 되돌아온다(StackOverflowError)
+		conn.send(new ServerboundChatCommandPacket("qat " + StringArgumentType.getString(c, "server")));
 		return 1;
 	}
 }
+
+// ════ 설명 ════
+// [forward] 왜: fabric-command-api-v2 의 ClientPacketListenerMixin 이 sendCommand · sendUnattendedCommand 머리에 걸려
+// 클라 디스패처에 «qat …» 를 먼저 맡긴다 — 뿌리 qat 가 클라에도 있으니 greedy 가지가 다시 잡아 forward 를 부르고, 끝없이 돈다(0.1.2 ~ 0.1.3).
+// 명령 패킷을 직접 보내면 클라 디스패처를 건너뛴다. 서명할 인자(메시지 인자)가 없는 명령이라 바닐라 sendCommand 도 같은 패킷을 보낸다.
