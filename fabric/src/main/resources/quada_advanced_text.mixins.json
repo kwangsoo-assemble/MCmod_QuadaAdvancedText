@@ -4,6 +4,8 @@
 	"package": "kr.asmbl.qat.fabric.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"AtlasGlyphInstanceMixin",
+		"AtlasGlyphMixin",
 		"BakedSheetGlyphAccessor",
 		"FontAccessor",
 		"FontOutlineMixin",
@@ -12,6 +14,7 @@
 		"MinecraftPerfMixin",
 		"PreparedTextBuilderMixin",
 		"ResourceManagerMixin",
+		"SpriteContentsAccessor",
 		"StyleAccessor",
 		"SubmitNodeCollectionMixin",
 		"TextDisplayRendererMixin",

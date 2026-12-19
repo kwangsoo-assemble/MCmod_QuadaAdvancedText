@@ -141,6 +141,10 @@ A name without a namespace is read as `quada_advanced_text` (other namespaces: `
 - Shadow color: `c` → vanilla `shadow_color` → vanilla default (a quarter of the text color)
 - The vanilla glowing sign outline is also fixed to one glyph dot — no more gaps around Korean text (setting `signGlowFix`)
 - Sprites in text (`object` components — atlas sprites and player heads) have **no shadow by default** — if that component or a parent sets vanilla `shadow_color` or a `shadow_type` (`vanilla` included), it is drawn as set (setting `spriteShadowOff`)
+- Text sprites are always 8 × 8 in vanilla — sprites a resource pack lists in `assets/<ns>/qat_sprites/<name>.json` are drawn **like a bitmap font** (setting `spriteSize`)
+  - Format: `{"sprites": {"icon/kbm/": {"height": 12, "ascent": 9}}}` — keys are sprite paths in that namespace (prefixes work; the longest wins) · no `height` = image height · no `ascent` = `height`
+  - Same math as the `bitmap` font provider — scale = `height` ÷ image height · width = image width × scale · top = `ascent` · next glyph position = rightmost opaque column × scale + 1
+  - Animated sprites (`.png.mcmeta`) use one frame as the image · text width (`font.width` — centering · wrapping · Figura `client.getTextWidth`) uses the same values
 
 ## Dyes `dye`
 
@@ -164,6 +168,7 @@ Shadows, outlines and underlines follow the dye (a shadow given `c` keeps it).
 | `glowMaxRadius` | 0 – 6 (default 6) | upper limit of the glow radius |
 | `signGlowFix` | `true` | fix the glowing sign outline dot size |
 | `spriteShadowOff` | `true` | text sprites get no shadow unless one is set |
+| `spriteSize` | `true` | sprites listed in `qat_sprites` are drawn at their size, like a font |
 | `logUnknown` | `true` | log unknown axes, names and keys once |
 
 ## Server plugin (Paper)
@@ -354,6 +359,10 @@ F3 + T 로 리소스를 다시 불러오면 바로 먹는다.
 - 그림자 색: `c` → 바닐라 `shadow_color` → 바닐라 기본(본문 색 ¼)
 - 바닐라 빛나는 표지판 테두리도 도트 1칸으로 고친다 — 한글 테두리 틈이 사라진다(설정 `signGlowFix`)
 - 글 안 스프라이트(`object` 컴포넌트 — 아틀라스 그림 · 플레이어 머리)는 **그림자 없음이 기본**이다 — 그 컴포넌트나 위 컴포넌트가 바닐라 `shadow_color` 나 `shadow_type`(`vanilla` 포함)을 정하면 그대로 그린다(설정 `spriteShadowOff`)
+- 글 안 스프라이트는 바닐라에서 늘 8 × 8 이다 — 리소스팩이 `assets/<ns>/qat_sprites/<이름>.json` 에 고른 스프라이트는 **비트맵 폰트처럼** 그린다(설정 `spriteSize`)
+  - 꼴: `{"sprites": {"icon/kbm/": {"height": 12, "ascent": 9}}}` — 키는 그 네임스페이스 안 스프라이트 경로(접두사도 되고 긴 것이 이긴다) · `height` 를 빼면 그림 높이 · `ascent` 를 빼면 `height`
+  - 셈은 폰트 `bitmap` 과 같다 — 배율 = `height` ÷ 그림 높이 · 폭 = 그림 폭 × 배율 · 윗선 = `ascent` · 다음 글자 자리 = 불투명한 오른쪽 끝 열 × 배율 + 1
+  - 움직이는 스프라이트(`.png.mcmeta`)는 프레임 한 칸이 그림이다 · 글 폭(`font.width` — 가운데 맞춤 · 줄바꿈 · Figura `client.getTextWidth`)도 같은 값을 쓴다
 
 ## 염색 `dye`
 
@@ -377,6 +386,7 @@ F3 + T 로 리소스를 다시 불러오면 바로 먹는다.
 | `glowMaxRadius` | 0 ~ 6(기본 6) | 후광 반경 상한 |
 | `signGlowFix` | `true` | 빛나는 표지판 테두리 도트 고침 |
 | `spriteShadowOff` | `true` | 글 스프라이트는 그림자를 정하지 않으면 그림자 없음 |
+| `spriteSize` | `true` | `qat_sprites` 가 고른 글 스프라이트를 폰트처럼 그 크기로 |
 | `logUnknown` | `true` | 모르는 축 · 이름 · 키를 로그에 한 번 |
 
 ## 서버 플러그인(Paper)

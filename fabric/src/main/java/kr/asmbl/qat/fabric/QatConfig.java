@@ -41,6 +41,8 @@ public final class QatConfig {
 	public static volatile boolean signGlowFix = true;
 	/** 글 안 스프라이트(object 컴포넌트)는 shadow_color · shadow_type 을 안 정하면 그림자 없음 */
 	public static volatile boolean spriteShadowOff = true;
+	/** 리소스팩 qat_sprites 가 고른 글 스프라이트는 8 × 8 이 아니라 그림 크기 그대로(QatSpriteSize) */
+	public static volatile boolean spriteSize = true;
 	/** 모르는 효과 · 그림자 · 염색 이름을 로그에 한 번씩 */
 	public static volatile boolean logUnknown = true;
 
@@ -59,6 +61,10 @@ public final class QatConfig {
 
 	public static boolean spriteShadowOffOn() {
 		return spriteShadowOff && mode != Mode.OFF;
+	}
+
+	public static boolean spriteSizeOn() {
+		return spriteSize && mode != Mode.OFF;
 	}
 
 	private static Path path() {
@@ -90,6 +96,9 @@ public final class QatConfig {
 			if (o.has("spriteShadowOff")) {
 				spriteShadowOff = o.get("spriteShadowOff").getAsBoolean();
 			}
+			if (o.has("spriteSize")) {
+				spriteSize = o.get("spriteSize").getAsBoolean();
+			}
 			if (o.has("logUnknown")) {
 				logUnknown = o.get("logUnknown").getAsBoolean();
 			}
@@ -102,6 +111,7 @@ public final class QatConfig {
 	/** 화면에서 값을 바꾼 뒤 — 저장하고 캐시를 비운다 */
 	public static void changed() {
 		generation++;
+		QatSpriteSize.clear();
 		save();
 	}
 
@@ -111,6 +121,7 @@ public final class QatConfig {
 		o.addProperty("glowMaxRadius", glowMaxRadius);
 		o.addProperty("signGlowFix", signGlowFix);
 		o.addProperty("spriteShadowOff", spriteShadowOff);
+		o.addProperty("spriteSize", spriteSize);
 		o.addProperty("logUnknown", logUnknown);
 		try {
 			Files.createDirectories(path().getParent());
