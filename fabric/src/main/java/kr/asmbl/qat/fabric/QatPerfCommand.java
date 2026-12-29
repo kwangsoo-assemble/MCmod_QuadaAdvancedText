@@ -1,8 +1,12 @@
 package kr.asmbl.qat.fabric;
 
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -12,6 +16,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 
 import java.nio.file.Path;
+import java.util.Collection;
+import java.util.List;
 
 /**
  * 클라 명령 {@code /qat perf [초]} — 기본 10초 · 1 ~ 120. 표는 {@code <게임 폴더>/qat/perf/} 와 로그에 · 채팅에는 한 줄만(친 본인에게만).
@@ -25,6 +31,28 @@ final class QatPerfCommand {
 	private QatPerfCommand() {
 	}
 
+	/** 끝까지 읽는 글 — {@code perf} 로 시작하면 받지 않는다 */
+	private enum ServerRest implements ArgumentType<String> {
+		INSTANCE;
+
+		private static final SimpleCommandExceptionType OURS = new SimpleCommandExceptionType(() -> "perf");
+
+		@Override
+		public String parse(StringReader reader) throws CommandSyntaxException {
+			String rest = reader.getRemaining();
+			if (rest.equals("perf") || rest.startsWith("perf ")) {
+				throw OURS.createWithContext(reader);
+			}
+			reader.setCursor(reader.getTotalLength());
+			return rest;
+		}
+
+		@Override
+		public Collection<String> getExamples() {
+			return List.of("test");
+		}
+	}
+
 	static void register() {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> dispatcher.register(
 			ClientCommands.literal("qat")
@@ -32,7 +60,7 @@ final class QatPerfCommand {
 					.executes(c -> run(c.getSource(), 10))
 					.then(ClientCommands.argument("seconds", IntegerArgumentType.integer(1, 120))
 						.executes(c -> run(c.getSource(), IntegerArgumentType.getInteger(c, "seconds")))))
-				.then(ClientCommands.argument("server", StringArgumentType.greedyString())
+				.then(ClientCommands.argument("server", ServerRest.INSTANCE)
 					.suggests((c, b) -> {
 						if ("test".startsWith(b.getRemainingLowerCase())) {
 							b.suggest("test");
@@ -65,6 +93,7 @@ final class QatPerfCommand {
 }
 
 // ════ 설명 ════
+// [ServerRest] 왜: 아무 글이나 받는 인자가 perf 와 나란하면 brigadier 가 접속할 때마다 «Ambiguity between arguments» 를 남긴다.
 // [forward] 왜: fabric-command-api-v2 의 ClientPacketListenerMixin 이 sendCommand · sendUnattendedCommand 머리에 걸려
 // 클라 디스패처에 «qat …» 를 먼저 맡긴다 — 뿌리 qat 가 클라에도 있으니 greedy 가지가 다시 잡아 forward 를 부르고, 끝없이 돈다(0.1.2 ~ 0.1.3).
 // 명령 패킷을 직접 보내면 클라 디스패처를 건너뛴다. 서명할 인자(메시지 인자)가 없는 명령이라 바닐라 sendCommand 도 같은 패킷을 보낸다.

@@ -8,7 +8,7 @@ This mod was written with an AI coding tool (Claude Code) and is checked by the 
 
 | | 26.4.1 (`main`) |
 |---|---|
-| Version | `0.1.6` |
+| Version | `0.1.7` |
 | Client mod | Minecraft 26.4.1, Fabric, client only, Fabric Loader 0.20.1+ (no Fabric API needed) |
 | Server plugin | Paper 26.4.1, no dependencies. Optional, because `/tellraw` works right away. |
 | Works with | Iris (effects stay visible with shaders on), Mod Menu (settings screen) |
